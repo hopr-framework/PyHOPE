@@ -38,12 +38,13 @@ from functools import cache
 # Local definitions
 # ----------------------------------------------------------------------------------------------------------------------------------
 # ==================================================================================================================================
-projectname  : str                               # Name of output files
-outputformat : int                               # Mesh output format
-outputbytes  : type                              # Mesh output bytes
+projectname      : str                           # Name of output files
+outputformat     : int                           # Mesh output format
+outputbytes      : type                          # Mesh output bytes
+outputcompression: type                          # Mesh output compression
 
-debugmesh    : bool                              # Mesh output debug mesh
-debugvisu    : bool                              # Enable and show debug output / visualization
+debugmesh        : bool                          # Mesh output debug mesh
+debugvisu        : bool                          # Enable and show debug output / visualization
 
 
 @unique
@@ -57,6 +58,12 @@ class MeshFormat(Enum):
 class OutputBytes(Enum):
     int32 = 0
     int64 = 1
+
+
+@unique
+class OutputCompression(Enum):
+    none = 0
+    gzip = 1
 
 
 @dataclass(init=False, repr=False, eq=False, slots=False, frozen=True)

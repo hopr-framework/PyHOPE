@@ -26,6 +26,7 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 import pathlib
+from typing import Optional
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -49,8 +50,8 @@ def XdmfWriterInit(self,           # noqa: ANN001
                    filename        : str,
                    meshes          : Mesh | list[Mesh],
                    data_format     : str = 'HDF',
-                   compression     : str = 'gzip',
-                   compression_opts: int = 4) -> None:
+                   compression     : Optional[str] = 'gzip',
+                   compression_opts: Optional[int] = None) -> None:
 
     if data_format not in ('XML', 'Binary', 'HDF'):
         raise WriteError(f'Unknown XDMF data format "{data_format}" (use "XML", "Binary", or "HDF")')

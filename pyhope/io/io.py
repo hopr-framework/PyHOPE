@@ -43,21 +43,24 @@ import numpy as np
 
 def DefineIO() -> None:
     # Local imports ----------------------------------------
-    from pyhope.io.io_vars import MeshFormat, OutputBytes
+    from pyhope.io.io_vars import MeshFormat, OutputBytes, OutputCompression
     from pyhope.readintools.readintools import CreateIntFromString, CreateIntOption, CreateLogical, CreateSection, CreateStr
     # ------------------------------------------------------
 
     CreateSection('Output')
     CreateStr('ProjectName', help='Name of output files')
-    CreateIntFromString('OutputFormat'  , default=MeshFormat.HDF5.name  , help=f'Mesh output format [{", ".join(s.name for s in MeshFormat)}]')  # noqa: E501
-    CreateIntOption(    'OutputFormat'  , number=MeshFormat.HDF5.value  , name=MeshFormat.HDF5.name)
-    CreateIntOption(    'OutputFormat'  , number=MeshFormat.VTK.value   , name=MeshFormat.VTK.name)
-    CreateIntOption(    'OutputFormat'  , number=MeshFormat.GMSH.value  , name=MeshFormat.GMSH.name)
-    CreateIntFromString('OutputBytes'   , default=OutputBytes.int32.name, help=f'Mesh output bytes [{", ".join( s.name for s in OutputBytes)}]')  # noqa: E501
-    CreateIntOption(    'OutputBytes'   , number=OutputBytes.int32.value, name=OutputBytes.int32.name)
-    CreateIntOption(    'OutputBytes'   , number=OutputBytes.int64.value, name=OutputBytes.int64.name)
-    CreateLogical(      'DebugMesh'     , default=False , help='Output debug mesh in XDMF format')
-    CreateLogical(      'DebugVisu'     , default=False , help='Launch the GMSH GUI to visualize the mesh')
+    CreateIntFromString('OutputFormat'     , default=MeshFormat.HDF5.name  , help=f'Mesh output format [{", ".join(s.name for s in MeshFormat)}]')  # noqa: E501
+    CreateIntOption(    'OutputFormat'     , number=MeshFormat.HDF5.value  , name=MeshFormat.HDF5.name)
+    CreateIntOption(    'OutputFormat'     , number=MeshFormat.VTK.value   , name=MeshFormat.VTK.name)
+    CreateIntOption(    'OutputFormat'     , number=MeshFormat.GMSH.value  , name=MeshFormat.GMSH.name)
+    CreateIntFromString('OutputBytes'      , default=OutputBytes.int32.name, help=f'Mesh output bytes [{", ".join( s.name for s in OutputBytes)}]')  # noqa: E501
+    CreateIntOption(    'OutputBytes'      , number=OutputBytes.int32.value, name=OutputBytes.int32.name)
+    CreateIntOption(    'OutputBytes'      , number=OutputBytes.int64.value, name=OutputBytes.int64.name)
+    CreateIntFromString('OutputCompression', default=OutputCompression.none.name, help=f'Mesh output compression [{", ".join( s.name for s in OutputCompression)}]')  # noqa: E501
+    CreateIntOption(    'OutputCompression', number=OutputCompression.none.value, name=OutputCompression.none.name)
+    CreateIntOption(    'OutputCompression', number=OutputCompression.gzip.value, name=OutputCompression.gzip.name)
+    CreateLogical(      'DebugMesh'        , default=False , help='Output debug mesh in XDMF format')
+    CreateLogical(      'DebugVisu'        , default=False , help='Launch the GMSH GUI to visualize the mesh')
 
 
 def InitIO() -> None:
@@ -75,6 +78,9 @@ def InitIO() -> None:
     # PyHOPE supports both 32 and 64-bit integer outputs
     io_vars.outputbytes  = {io_vars.OutputBytes.int32: np.int32,
                             io_vars.OutputBytes.int64: np.int64, }[io_vars.OutputBytes(GetIntFromStr('OutputBytes'))]
+    # PyHOPE supports both uncompressed and compressed outputs
+    io_vars.outputcompression = {io_vars.OutputCompression.none: None,
+                                 io_vars.OutputCompression.gzip: 'gzip', }[io_vars.OutputCompression(GetIntFromStr('OutputCompression'))]  # noqa: E501
 
     # Debug output
     io_vars.debugmesh    = GetLogical('DebugMesh')
@@ -131,6 +137,8 @@ def IO() -> None:
             hopout.sep()
             hopout.routine(f'Writing HDF5 mesh to "{fname}"')
 
+            ioComp = io_vars.outputcompression
+
             with h5py.File(fname, mode='w') as f:
                 # Store same basic information
                 common = Common()
@@ -151,15 +159,15 @@ def IO() -> None:
                 f.attrs['nUniqueSides'  ] = np.max(sideInfo[:, 1])
                 f.attrs['nUniqueNodes'  ] = np.max(nodeInfo)
 
-                _ = f.create_dataset('ElemInfo'     , data=elemInfo)
-                _ = f.create_dataset('ElemCounter'  , data=np.array(list(elemCounter.items()), dtype=io_vars.outputbytes))
-                _ = f.create_dataset('SideInfo'     , data=sideInfo)
-                _ = f.create_dataset('GlobalNodeIDs', data=nodeInfo)
-                _ = f.create_dataset('NodeCoords'   , data=nodeCoords)
+                _ = f.create_dataset('ElemInfo'     , compression=ioComp, data=elemInfo)
+                _ = f.create_dataset('ElemCounter'  , compression=ioComp, data=np.array(list(elemCounter.items()), dtype=io_vars.outputbytes))  # noqa: E501
+                _ = f.create_dataset('SideInfo'     , compression=ioComp, data=sideInfo)
+                _ = f.create_dataset('GlobalNodeIDs', compression=ioComp, data=nodeInfo)
+                _ = f.create_dataset('NodeCoords'   , compression=ioComp, data=nodeCoords)
 
                 if elemIJK     is not None:  # noqa: E272
-                    _ = f.create_dataset('nElems_IJK'        , data=mesh_vars.nElemsIJK)
-                    _ = f.create_dataset('Elem_IJK'          , data=elemIJK)
+                    _ = f.create_dataset('nElems_IJK', compression=ioComp, data=mesh_vars.nElemsIJK)
+                    _ = f.create_dataset('Elem_IJK'  , compression=ioComp, data=elemIJK)
 
                 if FEMElemInfo is not None and vertexConnectInfo is not None and edgeConnectInfo is not None:
                     # Store FEM information
@@ -171,25 +179,25 @@ def IO() -> None:
                     # TODO: This seems to be just repeated information
                     f.attrs['nUniqueEdges'         ] = nFEMEdges
 
-                    _ = f.create_dataset('FEMElemInfo'       , data=FEMElemInfo)
-                    _ = f.create_dataset('VertexInfo'        , data=vertexInfo)
-                    _ = f.create_dataset('VertexConnectInfo' , data=vertexConnectInfo)
-                    _ = f.create_dataset('EdgeInfo'          , data=edgeInfo)
-                    _ = f.create_dataset('EdgeConnectInfo'   , data=edgeConnectInfo)
+                    _ = f.create_dataset('FEMElemInfo'      , compression=ioComp, data=FEMElemInfo)
+                    _ = f.create_dataset('VertexInfo'       , compression=ioComp, data=vertexInfo)
+                    _ = f.create_dataset('VertexConnectInfo', compression=ioComp, data=vertexConnectInfo)
+                    _ = f.create_dataset('EdgeInfo'         , compression=ioComp, data=edgeInfo)
+                    _ = f.create_dataset('EdgeConnectInfo'  , compression=ioComp, data=edgeConnectInfo)
 
                 # Store boundary information
                 f.attrs['nBCs'          ] = nBCs
                 bcNames = [f'{bc.name:<255}' for bc in bcs]
                 bcTypes = np.array([bc.type  for bc in bcs], dtype=io_vars.outputbytes).reshape(-1, 4)  # noqa: E272
 
-                _ = f.create_dataset('BCNames'   , data=np.array(bcNames, dtype='S'))
-                _ = f.create_dataset('BCType'    , data=bcTypes)
+                _ = f.create_dataset('BCNames', compression=ioComp, data=np.array(bcNames, dtype='S'))
+                _ = f.create_dataset('BCType' , compression=ioComp, data=bcTypes)
 
                 # Check if there is a periodic vector and write it to mesh file
                 nVV = len(mesh_vars.vvs)
                 if nVV > 0:
                     vvs = np.array([[vv['Dir'][i] for i in range(3)] for vv in mesh_vars.vvs], dtype=np.float64)
-                    _ = f.create_dataset('VV', data=vvs)
+                    _ = f.create_dataset('VV', compression=ioComp, data=vvs)
 
                 # Write a low-order debug mesh if requested
                 if io_vars.debugmesh:
