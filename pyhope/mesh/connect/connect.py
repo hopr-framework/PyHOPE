@@ -313,11 +313,8 @@ def ConnectMesh() -> None:
     from pyhope.mesh.mesh_common import face_to_nodes
     # ------------------------------------------------------
 
-    match io_vars.outputformat:
-        case MeshFormat.HDF5.value:
-            pass
-        case _:
-            return
+    if MeshFormat.HDF5.value not in io_vars.outputformat:
+        return
 
     hopout.separator()
     hopout.info('CONNECT MESH...')

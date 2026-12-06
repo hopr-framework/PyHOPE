@@ -25,7 +25,7 @@
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Final, cast
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
@@ -67,14 +67,14 @@ def InitIO() -> None:
     # Local imports ----------------------------------------
     import pyhope.io.io_vars as io_vars
     import pyhope.output.output as hopout
-    from pyhope.readintools.readintools import GetIntFromStr, GetLogical, GetStr
+    from pyhope.readintools.readintools import GetIntFromStr, GetIntFromStrList, GetLogical, GetStr
     # ------------------------------------------------------
 
     hopout.separator()
     hopout.info('INIT OUTPUT...')
 
     io_vars.projectname  = GetStr('ProjectName')
-    io_vars.outputformat = GetIntFromStr('OutputFormat')
+    io_vars.outputformat = GetIntFromStrList('OutputFormat')
     # PyHOPE supports both 32 and 64-bit integer outputs
     io_vars.outputbytes  = {io_vars.OutputBytes.int32: np.int32,
                             io_vars.OutputBytes.int64: np.int64, }[io_vars.OutputBytes(GetIntFromStr('OutputBytes'))]
@@ -92,173 +92,178 @@ def InitIO() -> None:
 def IO() -> None:
     # Local imports ----------------------------------------
     import pyhope.io.io_vars as io_vars
-    from pyhope.mesh.mesh_common import edges
-    import pyhope.mesh.mesh_vars as mesh_vars
     import pyhope.output.output as hopout
-    from pyhope.common.common_vars import Common
-    from pyhope.io.io_debug import DebugIO
-    from pyhope.io.io_gmsh import GMSHCELLTYPES
-    from pyhope.io.io_vars import MeshFormat, ELEM, ELEMTYPE
-    from pyhope.meshio.meshio_convert import meshio_to_gmsh
-    from pyhope.meshio.meshio_nodes import NumNodesPerCell
+    import pyhope.mesh.mesh_vars as mesh_vars
+    from pyhope.io.io_vars import ELEM, ELEMTYPE, MeshFormat
     # ------------------------------------------------------
 
     hopout.separator()
     hopout.info('OUTPUT MESH...')
 
-    pname:  Final[str] = io_vars.projectname
+    # Print the final output
+    counts: Final[dict[int, int]] = dict(Counter(elem.type for elem in cast(list[ELEM], mesh_vars.elems)))
+    hopout.sep()
+    for elemType in ELEM.TYPES:
+        if (count := counts.get(elemType, 0)) > 0:
+            hopout.info(f'{ELEMTYPE(elemType)}: {count:12d}')
+    hopout.sep()
 
-    match io_vars.outputformat:
-        case MeshFormat.HDF5.value:
-            elems: Final[list] = cast(list, mesh_vars.elems)
-            sides: Final[list] = cast(list, mesh_vars.sides)
-            bcs:   Final[list] = cast(list, mesh_vars.bcs)
-
-            nElems: Final[int] = len(elems)
-            nSides: Final[int] = len(sides)
-            nBCs:   Final[int] = len(bcs)
-            # Number of non-unique nodes, vertices, edges
-            nNodes:    Final[int] = np.array(tuple(elem.nodes.size       for elem in elems), dtype=io_vars.outputbytes).sum(dtype=int)  # noqa: E272, E501
-            nVertices: Final[int] = np.array(tuple(elem.type % 10        for elem in elems), dtype=io_vars.outputbytes).sum(dtype=int)  # noqa: E272, E501
-            nEdges:    Final[int] = np.array(tuple(len(edges(elem.type)) for elem in elems), dtype=io_vars.outputbytes).sum(dtype=int)  # noqa: E272, E501
-
-            fname = f'{pname}_mesh.h5'
-
-            elemInfo, elemIJK, sideInfo, nodeInfo, nodeCoords, \
-            FEMElemInfo, nFEMVertices, vertexInfo, vertexConnectInfo, nFEMEdges, edgeInfo, edgeConnectInfo, \
-            elemCounter = getMeshInfo()
-
-            # Print the final output
-            hopout.sep()
-            elem_types = tuple((elemType, count) for elemType in ELEM.TYPES if (count := elemCounter.get(elemType, 0)) > 0)
-            for elemType, count in elem_types:
-                hopout.info(f'{ELEMTYPE(elemType)}: {count:12d}')
-
-            hopout.sep()
-            hopout.routine(f'Writing HDF5 mesh to "{fname}"')
-
-            ioComp = io_vars.outputcompression
-
-            with h5py.File(fname, mode='w') as f:
-                # Store same basic information
-                common = Common()
-                f.attrs['HoprVersion'       ] = '1.5.0'  # legacy information
-                f.attrs['HoprVersionInt'    ] = 10500    # legacy information
-                f.attrs['PyHOPEVersion'     ] = common.version
-                f.attrs['PyHOPEVersionMajor'] = common.__version__.major
-                f.attrs['PyHOPEVersionMinor'] = common.__version__.minor
-                f.attrs['PyHOPEVersionPatch'] = common.__version__.micro
-
-                # Store mesh information
-                f.attrs['Ngeo'          ] = mesh_vars.nGeo
-                f.attrs['nElems'        ] = nElems
-                f.attrs['nSides'        ] = nSides
-                f.attrs['nNodes'        ] = nNodes
-                f.attrs['nVertices'     ] = nVertices
-                f.attrs['nEdges'        ] = nEdges
-                f.attrs['nUniqueSides'  ] = np.max(sideInfo[:, 1])
-                f.attrs['nUniqueNodes'  ] = np.max(nodeInfo)
-
-                _ = f.create_dataset('ElemInfo'     , compression=ioComp, data=elemInfo)
-                _ = f.create_dataset('ElemCounter'  , compression=ioComp, data=np.array(list(elemCounter.items()), dtype=io_vars.outputbytes))  # noqa: E501
-                _ = f.create_dataset('SideInfo'     , compression=ioComp, data=sideInfo)
-                _ = f.create_dataset('GlobalNodeIDs', compression=ioComp, data=nodeInfo)
-                _ = f.create_dataset('NodeCoords'   , compression=ioComp, data=nodeCoords)
-
-                if elemIJK     is not None:  # noqa: E272
-                    _ = f.create_dataset('nElems_IJK', compression=ioComp, data=mesh_vars.nElemsIJK)
-                    _ = f.create_dataset('Elem_IJK'  , compression=ioComp, data=elemIJK)
-
-                if FEMElemInfo is not None and vertexConnectInfo is not None and edgeConnectInfo is not None:
-                    # Store FEM information
-                    f.attrs['FEMconnect'] = 'ON'
-                    f.attrs['nFEMVertices'         ] = nFEMVertices
-                    f.attrs['nFEMVertexConnections'] = vertexConnectInfo.shape[0]
-                    f.attrs['nFEMEdges'            ] = nFEMEdges
-                    f.attrs['nFEMEdgeConnections'  ] = edgeConnectInfo  .shape[0]
-                    # TODO: This seems to be just repeated information
-                    f.attrs['nUniqueEdges'         ] = nFEMEdges
-
-                    _ = f.create_dataset('FEMElemInfo'      , compression=ioComp, data=FEMElemInfo)
-                    _ = f.create_dataset('VertexInfo'       , compression=ioComp, data=vertexInfo)
-                    _ = f.create_dataset('VertexConnectInfo', compression=ioComp, data=vertexConnectInfo)
-                    _ = f.create_dataset('EdgeInfo'         , compression=ioComp, data=edgeInfo)
-                    _ = f.create_dataset('EdgeConnectInfo'  , compression=ioComp, data=edgeConnectInfo)
-
-                # Store boundary information
-                f.attrs['nBCs'          ] = nBCs
-                bcNames = [f'{bc.name:<255}' for bc in bcs]
-                bcTypes = np.array([bc.type  for bc in bcs], dtype=io_vars.outputbytes).reshape(-1, 4)  # noqa: E272
-
-                _ = f.create_dataset('BCNames', compression=ioComp, data=np.array(bcNames, dtype='S'))
-                _ = f.create_dataset('BCType' , compression=ioComp, data=bcTypes)
-
-                # Check if there is a periodic vector and write it to mesh file
-                nVV = len(mesh_vars.vvs)
-                if nVV > 0:
-                    vvs = np.array([[vv['Dir'][i] for i in range(3)] for vv in mesh_vars.vvs], dtype=np.float64)
-                    _ = f.create_dataset('VV', compression=ioComp, data=vvs)
-
-                # Write a low-order debug mesh if requested
-                if io_vars.debugmesh:
-                    DebugIO()
-
-        case MeshFormat.VTK.value:
-            mesh  = mesh_vars.mesh
-            fname = f'{pname}_mesh.vtk'
-
-            hopout.sep()
-            hopout.routine(f'Writing VTK mesh to "{fname}"')
-
-            mesh.write(fname, file_format='vtk42')
-
-        case MeshFormat.GMSH.value:
-            # Local imports ----------------------------------------
-            from pyhope.meshio.meshio_convert import MeshioGmshOrderingPatch
-            # ------------------------------------------------------
-            # Monkey-patching MeshIO
-            MeshioGmshOrderingPatch()
-
-            mesh  = mesh_vars.mesh
-            fname = f'{pname}_mesh.msh'
-
-            # Instantiate the Gmsh cell type mapping
-            gmshCellTypes = GMSHCELLTYPES()
-            numNodes      = NumNodesPerCell()
-
-            # Print the final output
-            hopout.sep()
-            for cell in (cell_block for cell_block in mesh.cells if cell_block.type in gmshCellTypes.cellTypes3D):
-                cellType  = ''.join([s for s in cell.type if not s.isdigit()])
-                cellNodes = numNodes[cellType]
-                elemOrder = 100 if not any(s.isdigit() for s in cell.type) else 200
-                elemType  = cellNodes + elemOrder
-                hopout.info(f'{ELEMTYPE(elemType)}: {len(cell):12d}')
-
-            gmshMesh = meshio_to_gmsh(mesh)
-
-            hopout.sep()
-            hopout.routine(f'Writing GMSH mesh to "{fname}"')
-            gmshMesh.write(fname, file_format='gmsh', binary=False)
-
-        case _:  # Default
-            hopout.error(f'Unknown output format {io_vars.outputformat}, exiting...')
+    # Write the mesh in every requested format
+    for outputformat in io_vars.outputformat:
+        match outputformat:
+            case MeshFormat.HDF5.value:
+                WriteHDF5(counts)
+            case MeshFormat.VTK.value:
+                WriteVTK()
+            case MeshFormat.GMSH.value:
+                WriteGMSH()
+            case _:
+                hopout.error(f'Unknown output format {outputformat}, exiting...')
 
 
-def getMeshInfo() -> tuple[np.ndarray,         # ElemInfo
-                           np.ndarray | None,  # ElemIJK
-                           np.ndarray,         # SideInfo
-                           np.ndarray,         # NodeInfo
-                           np.ndarray,         # NodeCoords
-                           np.ndarray | None,  # Optional[FEMElemInfo]
-                           int        | None,  # Optional[nVertices]
-                           np.ndarray | None,  # Optional[VertexInfo]
-                           np.ndarray | None,  # Optional[VertexConnectInfo]
-                           int        | None,  # Optional[nEdges]
-                           np.ndarray | None,  # Optional[EdgeInfo]
-                           np.ndarray | None,  # Optional[EdgeConnectInfo]
-                           dict[int, int]
-                          ]:
+def WriteHDF5(counts: dict[int, int]) -> None:
+    # Local imports ----------------------------------------
+    import pyhope.io.io_vars as io_vars
+    import pyhope.mesh.mesh_vars as mesh_vars
+    import pyhope.output.output as hopout
+    from pyhope.common.common_vars import Common
+    from pyhope.io.io_debug import DebugIO
+    from pyhope.mesh.mesh_common import edges
+    # ------------------------------------------------------
+
+    pname: Final[str]  = io_vars.projectname
+    elems: Final[list] = cast(list, mesh_vars.elems)
+    sides: Final[list] = cast(list, mesh_vars.sides)
+    bcs:   Final[list] = cast(list, mesh_vars.bcs)
+
+    nElems: Final[int] = len(elems)
+    nSides: Final[int] = len(sides)
+    nBCs:   Final[int] = len(bcs)
+    # Number of non-unique nodes, vertices, edges
+    nNodes:    Final[int] = np.array(tuple(elem.nodes.size       for elem in elems), dtype=io_vars.outputbytes).sum(dtype=int)  # noqa: E272, E501
+    nVertices: Final[int] = np.array(tuple(elem.type % 10        for elem in elems), dtype=io_vars.outputbytes).sum(dtype=int)  # noqa: E272, E501
+    nEdges:    Final[int] = np.array(tuple(len(edges(elem.type)) for elem in elems), dtype=io_vars.outputbytes).sum(dtype=int)  # noqa: E272, E501
+
+    fname  = f'{pname}_mesh.h5'
+    ioComp = io_vars.outputcompression
+
+    hopout.routine(f'Writing HDF5 mesh to "{fname}"')
+
+    elemInfo, elemIJK, sideInfo, nodeInfo, nodeCoords, \
+    FEMElemInfo, nFEMVertices, vertexInfo, vertexConnectInfo, nFEMEdges, edgeInfo, edgeConnectInfo, \
+    elemCounter = getMeshInfo(counts)
+
+    with h5py.File(fname, mode='w') as f:
+        # Store same basic information
+        common = Common()
+        f.attrs['HoprVersion'       ] = '1.5.0'  # legacy information
+        f.attrs['HoprVersionInt'    ] = 10500    # legacy information
+        f.attrs['PyHOPEVersion'     ] = common.version
+        f.attrs['PyHOPEVersionMajor'] = common.__version__.major
+        f.attrs['PyHOPEVersionMinor'] = common.__version__.minor
+        f.attrs['PyHOPEVersionPatch'] = common.__version__.micro
+
+        # Store mesh information
+        f.attrs['Ngeo'          ] = mesh_vars.nGeo
+        f.attrs['nElems'        ] = nElems
+        f.attrs['nSides'        ] = nSides
+        f.attrs['nNodes'        ] = nNodes
+        f.attrs['nVertices'     ] = nVertices
+        f.attrs['nEdges'        ] = nEdges
+        f.attrs['nUniqueSides'  ] = np.max(sideInfo[:, 1])
+        f.attrs['nUniqueNodes'  ] = np.max(nodeInfo)
+
+        _ = f.create_dataset('ElemInfo'     , compression=ioComp, data=elemInfo)
+        _ = f.create_dataset('ElemCounter'  , compression=ioComp, data=np.array(list(elemCounter.items()), dtype=io_vars.outputbytes))  # noqa: E501
+        _ = f.create_dataset('SideInfo'     , compression=ioComp, data=sideInfo)
+        _ = f.create_dataset('GlobalNodeIDs', compression=ioComp, data=nodeInfo)
+        _ = f.create_dataset('NodeCoords'   , compression=ioComp, data=nodeCoords)
+
+        if elemIJK     is not None:  # noqa: E272
+            _ = f.create_dataset('nElems_IJK', compression=ioComp, data=mesh_vars.nElemsIJK)
+            _ = f.create_dataset('Elem_IJK'  , compression=ioComp, data=elemIJK)
+
+        if FEMElemInfo is not None and vertexConnectInfo is not None and edgeConnectInfo is not None:
+            # Store FEM information
+            f.attrs['FEMconnect'] = 'ON'
+            f.attrs['nFEMVertices'         ] = nFEMVertices
+            f.attrs['nFEMVertexConnections'] = vertexConnectInfo.shape[0]
+            f.attrs['nFEMEdges'            ] = nFEMEdges
+            f.attrs['nFEMEdgeConnections'  ] = edgeConnectInfo  .shape[0]
+            # TODO: This seems to be just repeated information
+            f.attrs['nUniqueEdges'         ] = nFEMEdges
+
+            _ = f.create_dataset('FEMElemInfo'      , compression=ioComp, data=FEMElemInfo)
+            _ = f.create_dataset('VertexInfo'       , compression=ioComp, data=vertexInfo)
+            _ = f.create_dataset('VertexConnectInfo', compression=ioComp, data=vertexConnectInfo)
+            _ = f.create_dataset('EdgeInfo'         , compression=ioComp, data=edgeInfo)
+            _ = f.create_dataset('EdgeConnectInfo'  , compression=ioComp, data=edgeConnectInfo)
+
+        # Store boundary information
+        f.attrs['nBCs'          ] = nBCs
+        bcNames = [f'{bc.name:<255}' for bc in bcs]
+        bcTypes = np.array([bc.type  for bc in bcs], dtype=io_vars.outputbytes).reshape(-1, 4)  # noqa: E272
+
+        _ = f.create_dataset('BCNames', compression=ioComp, data=np.array(bcNames, dtype='S'))
+        _ = f.create_dataset('BCType' , compression=ioComp, data=bcTypes)
+
+        # Check if there is a periodic vector and write it to mesh file
+        nVV = len(mesh_vars.vvs)
+        if nVV > 0:
+            vvs = np.array([[vv['Dir'][i] for i in range(3)] for vv in mesh_vars.vvs], dtype=np.float64)
+            _ = f.create_dataset('VV', compression=ioComp, data=vvs)
+
+        # Write a low-order debug mesh if requested
+        if io_vars.debugmesh:
+            DebugIO()
+
+
+def WriteVTK() -> None:
+    # Local imports ----------------------------------------
+    import pyhope.io.io_vars as io_vars
+    import pyhope.mesh.mesh_vars as mesh_vars
+    import pyhope.output.output as hopout
+    # ------------------------------------------------------
+
+    mesh  = mesh_vars.mesh
+    fname = f'{io_vars.projectname}_mesh.vtk'
+
+    hopout.routine(f'Writing VTK  mesh to "{fname}"')
+    mesh.write(fname, file_format='vtk42')
+
+
+def WriteGMSH() -> None:
+    # Local imports ----------------------------------------
+    import pyhope.io.io_vars as io_vars
+    import pyhope.mesh.mesh_vars as mesh_vars
+    import pyhope.output.output as hopout
+    from pyhope.meshio.meshio_convert import MeshioGmshOrderingPatch, meshio_to_gmsh
+    # ------------------------------------------------------
+
+    # Monkey-patching MeshIO
+    MeshioGmshOrderingPatch()
+
+    fname = f'{io_vars.projectname}_mesh.msh'
+    gmshMesh = meshio_to_gmsh(mesh_vars.mesh)
+
+    hopout.routine(f'Writing GMSH mesh to "{fname}"')
+    gmshMesh.write(fname, file_format='gmsh', binary=False)
+
+
+def getMeshInfo(counts: dict[int, int]) -> tuple[np.ndarray,         # ElemInfo
+                                                 np.ndarray | None,  # ElemIJK
+                                                 np.ndarray,         # SideInfo
+                                                 np.ndarray,         # NodeInfo
+                                                 np.ndarray,         # NodeCoords
+                                                 np.ndarray | None,  # Optional[FEMElemInfo]
+                                                 int        | None,  # Optional[nVertices]
+                                                 np.ndarray | None,  # Optional[VertexInfo]
+                                                 np.ndarray | None,  # Optional[VertexConnectInfo]
+                                                 int        | None,  # Optional[nEdges]
+                                                 np.ndarray | None,  # Optional[EdgeInfo]
+                                                 np.ndarray | None,  # Optional[EdgeConnectInfo]
+                                                 dict[int, int]
+                                                ]:
     # Local imports ----------------------------------------
     import pyhope.io.io_vars as io_vars
     import pyhope.mesh.mesh_vars as mesh_vars
@@ -276,9 +281,8 @@ def getMeshInfo() -> tuple[np.ndarray,         # ElemInfo
     nSides: Final[int] = len(sides)
 
     # Create the ElemCounter
-    elemCounter = defaultdict(int)
-    for elemType in ELEM.TYPES:
-        elemCounter[elemType] = 0
+    elemCounter = defaultdict(int, dict.fromkeys(ELEM.TYPES, 0))
+    elemCounter.update(counts)
 
     # Pre-allocate arrays
     elemInfo  = np.zeros((nElems, ELEM.INFOSIZE), dtype=io_vars.outputbytes)
@@ -304,11 +308,6 @@ def getMeshInfo() -> tuple[np.ndarray,         # ElemInfo
     elemInfo[:, ELEM.LASTSIDE ] = side_cumsum[1:]
     elemInfo[:, ELEM.FIRSTNODE] = node_cumsum[ :-1]
     elemInfo[:, ELEM.LASTNODE ] = node_cumsum[1:]
-
-    # Update element counter
-    uniq_types, uniq_counts = np.unique(elem_types, return_counts=True)
-    for elemType, elemCount in zip(uniq_types, uniq_counts, strict=True):
-        elemCounter[elemType] = elemCount
 
     # Fill the IJK-sorting array
     elemIJK = None
