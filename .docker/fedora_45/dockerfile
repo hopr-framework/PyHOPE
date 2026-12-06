@@ -1,5 +1,13 @@
-# Load the base image
-FROM fedora:44
+# syntax=docker/dockerfile:1
+
+# Set architecture argument
+ARG ARCH=x86_64
+
+###############################################################################
+# Stage 1: base
+###############################################################################
+FROM fedora:45 AS base
+ARG ARCH
 
 # Numerics research group
 LABEL maintainer="numerics@iag.uni-stuttgart.de"
@@ -7,18 +15,13 @@ LABEL maintainer="numerics@iag.uni-stuttgart.de"
 # Disable weak dependencies
 RUN echo 'install_weak_deps=False' >> /etc/dnf/dnf.conf
 
-# Setup required packages
-RUN dnf makecache && \
-    dnf update -y && \
-    dnf install -y mesa-libGLU freeglut libXcursor libXft libXinerama && \
-    dnf install -y git-core cmake gcc-c++ gcc-gfortran mpich-devel zlib-ng-devel libpng openblas-devel hdf5-mpich-devel && \
-    dnf install -y python3 uv && \
-    dnf autoremove            && \
-    dnf clean all             && \
+# Runtime packages only
+RUN dnf install -y mesa-libGLU freeglut libXcursor libXft libXinerama libpng \
+                   mpich openblas-serial zlib-ng-compat \
+                   python3 uv && \
+    dnf autoremove -y && \
+    dnf clean all && \
     rm -rf /var/log/dnf5.*
-
-# Set architecture argument
-ARG ARCH
 
 # Setup uv
 ENV UV_LINK_MODE=copy
@@ -48,22 +51,62 @@ ENV MPI_BIN=/usr/lib64/mpich/bin           \
     MANPATH="/usr/share/man/mpich-${ARCH}:${MANPATH}"              \
     PKG_CONFIG_PATH="/usr/lib64/mpich/lib/pkgconfig:${PKG_CONFIG_PATH}"
 
+###############################################################################
+# Stage 2: builder
+###############################################################################
+FROM base AS builder
+ARG ARCH
+
+# Compiler packages
+RUN dnf install -y git-core cmake gcc-c++ gcc-gfortran \
+                   mpich-devel zlib-ng-devel openblas-devel && \
+    dnf clean all && \
+    rm -rf /var/log/dnf5.*
+
 # Setup FLEXI
 # ADD --keep-git-dir=true "https://github.com/flexi-framework/flexi.git" /flexi
 RUN git clone --branch master --single-branch --depth 1 https://github.com/flexi-framework/flexi.git /flexi.src && \
     cd /flexi.src                  && \
+    BLAS_LIB="$(readlink -f "$(rpm -ql openblas-serial | grep -E '/libopenblas[^/]*\.so(\.[0-9.]+)?$' | grep -vE '/[^/]*64[^/]*$' | head -n1)")" && \
+    { test -n "${BLAS_LIB}" && test -f "${BLAS_LIB}" || { echo "No serial BLAS library found. Package contents:"; rpm -ql openblas-serial; exit 1; }; } && \
+    echo "Using serial BLAS: ${BLAS_LIB}" && \
     cmake -B build                    \
       -DCMAKE_BUILD_TYPE=Release      \
       -DCMAKE_INSTALL_PREFIX=/flexi   \
       -DFLEXI_PERFORMANCE=ON          \
       -DFLEXI_PERFORMANCE_OPTLIFT=ON  \
-      -DFLEXI_INSTRUCTION='-march=x86-64 -mtune=generic' && \
+      -DFLEXI_INSTRUCTION='-march=x86-64 -mtune=generic' \
+      -DLIBS_USE_OPENMP=OFF           \
+      -DLIBS_BUILD_HDF5=ON            \
+      -DFLEXI_UNITTESTS=OFF           \
+      -DBLAS_LIBRARIES="${BLAS_LIB}"  \
+      -DLAPACK_LIBRARIES="${BLAS_LIB}" && \
     cmake --build build            && \
     cmake --install build          && \
-    cp -r  /flexi.src/tools /flexi && \
+    cp -r /flexi.src/tools /flexi  && \
+    cd /                           && \
     rm -rf /flexi.src              && \
+    # FLEXI installs libflexi.so to /flexi/lib64 without an RPATH, so register that path
     echo '/flexi/lib64' > /etc/ld.so.conf.d/flexi.conf && \
+    ldconfig                       && \
+    # Fail the build if OpenMP/OpenMP BLAS was linked or any library is missing
+    ! ldd /flexi/bin/flexi | grep -E "libgomp|openblaso|openblasp|not found"
+
+# Smoke test
+RUN /flexi/bin/flexi --help
+
+###############################################################################
+# Stage 3: runtime
+###############################################################################
+FROM base AS runtime
+
+COPY --from=builder /flexi /flexi
+
+RUN echo '/flexi/lib64' > /etc/ld.so.conf.d/flexi.conf && \
     ldconfig
+
+# Smoke test
+RUN /flexi/bin/flexi --help
 
 WORKDIR /flexi
 
