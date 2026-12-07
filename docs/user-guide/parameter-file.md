@@ -117,14 +117,14 @@ Output parameter controlling the output file name and format.
 
 <div class="param-table" markdown>
 
-| Parameter      | Type              | Default | Allowed                              | Explanation                                                                                                                                                           |
-| -------------- | ----------------- | ------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ProjectName`  | string            | —       | string                               | Base name for output files. If omitted, a tool- or input-derived name may be used.                                                                                    |
-| `OutputFormat` | int &#124; string | `HDF5`  | `HDF5`, `VTK`, `GMSH` (experimental) | Mesh output format for the generated mesh. `HDF5` is the native PyHOPE format. `VTK` and `GMSH` are provided as output formats for interoperability with other tools. |
-| `OutputBytes`  | int &#124; string | `int32` | `int32`, `int64` (experimental)      | Byte size of the mesh output format for the generated mesh. `int32` is the native PyHOPE format. `int64` is provided as output format for large meshes.               |
-| `OutputBytes`  | int &#124; string | `none`  | `none`, `gzip` (experimental)        | Compression filter of the mesh output format for the generated mesh. `None` is the native PyHOPE format. `gzip` is provided as output format for large meshes.        |
-| `DebugMesh`    | bool              | `F`     | `T` &#124; `F`                       | Emit an auxiliary XDMF mesh for low-order visualization and troubleshooting.                                                                                          |
-| `DebugVisu`    | bool              | `F`     | `T` &#124; `F`                       | Launch the Gmsh GUI after mesh generation for interactive validation and spot checks.                                                                                 |
+| Parameter           | Type              | Default | Allowed                              | Explanation                                                                                                                                                           |
+| ------------------- | ----------------- | ------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ProjectName`       | string            | —       | string                               | Base name for output files. If omitted, a tool- or input-derived name may be used.                                                                                    |
+| `OutputFormat`      | int &#124; string | `HDF5`  | `HDF5`, `VTK`, `GMSH` (experimental) | Mesh output format for the generated mesh. `HDF5` is the native PyHOPE format. `VTK` and `GMSH` are provided as output formats for interoperability with other tools. |
+| `OutputBytes`       | int &#124; string | `int32` | `int32`, `int64` (experimental)      | Byte size of the mesh output format for the generated mesh. `int32` is the native PyHOPE format. `int64` is provided as output format for large meshes.               |
+| `OutputCompression` | int &#124; string | `none`  | `none`, `gzip` (experimental)        | Compression filter of the mesh output format for the generated mesh. `None` is the native PyHOPE format. `gzip` is provided as output format for large meshes.        |
+| `DebugMesh`         | bool              | `F`     | `T` &#124; `F`                       | Emit an auxiliary XDMF mesh for low-order visualization and troubleshooting.                                                                                          |
+| `DebugVisu`         | bool              | `F`     | `T` &#124; `F`                       | Launch the Gmsh GUI after mesh generation for interactive validation and spot checks.                                                                                 |
 
 </div>
 
