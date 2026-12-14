@@ -412,19 +412,13 @@ def GetLogical(name: str, default: Optional[str] = None, number: Optional[int] =
     return strToBool(name, value)
 
 
-def GetIntFromStr(name: str, default: Optional[str] = None, number: Optional[int] = None) -> int:
+def ResolveIntFromStr(name: str, value: str) -> int:
+    """ Map one int2str input to its integer value
+    """
     # Local imports ----------------------------------------
     import pyhope.config.config as config
     import pyhope.output.output as hopout
     # ------------------------------------------------------
-    value  = GetParam(name=name, default=default, number=number, calltype='int2str')
-    # source = 'DEFAULT' if config.prms[name]['counter'] == 0 else '*CUSTOM'
-
-    if config.prms[name].get('source') is None:
-        raise LookupError('Malformed Int2Str option')
-    source = config.prms[name].get('source')
-
-    # Check if we already received the int. Otherwise, get the value from the mapping
     mapping = config.prms[name]['mapping']
     options = {v.lower(): int(k) for k, v in mapping.items()}
 
@@ -440,10 +434,50 @@ def GetIntFromStr(name: str, default: Optional[str] = None, number: Optional[int
         print(hopout.warn(f'{outStr}'))
         hopout.error(f'Unknown value "{value}" for parameter "{name}", exiting...')
 
-    result = int(result)
+    return int(result)
 
+
+def GetIntFromStr(name: str, default: Optional[str] = None, number: Optional[int] = None) -> int:
+    # Local imports ----------------------------------------
+    import pyhope.config.config as config
+    import pyhope.output.output as hopout
+    # ------------------------------------------------------
+    value = GetParam(name=name, default=default, number=number, calltype='int2str')
+
+    if config.prms[name].get('source') is None:
+        raise LookupError('Malformed Int2Str option')
+
+    source  = config.prms[name].get('source')
+    result  = ResolveIntFromStr(name, value)
+    mapping = config.prms[name]['mapping']
     hopout.printoption(name, f'{result} [{mapping[result]}]', source)
+
     return result
+
+
+def GetIntFromStrList(name: str, default: Optional[str] = None) -> list[int]:
+    """ Read a comma-separated list of int2str values, e.g. 'HDF5, VTK'
+    """
+    # Local imports ----------------------------------------
+    import pyhope.config.config as config
+    import pyhope.output.output as hopout
+    # ------------------------------------------------------
+    value = GetParam(name=name, default=default, calltype='int2str')
+
+    if config.prms[name].get('source') is None:
+        raise LookupError('Malformed Int2Str option')
+
+    source  = config.prms[name].get('source')
+    entries = [s.strip() for s in value.split(',') if s.strip()]
+    if not entries:
+        hopout.error(f'No values given for parameter "{name}", exiting...')
+
+    results = list(dict.fromkeys(ResolveIntFromStr(name, entry) for entry in entries))
+    mapping = config.prms[name]['mapping']
+    outStr  = ', '.join(f'{r} [{mapping[r]}]' for r in results)
+    hopout.printoption(name, outStr, source)
+
+    return results
 
 
 def GetRealArray(name: str, default: Optional[str] = None, number: Optional[int] = None) -> npt.NDArray[np.float64]:

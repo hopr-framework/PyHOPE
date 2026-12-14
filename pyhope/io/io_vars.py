@@ -38,9 +38,9 @@ from functools import cache
 # Local definitions
 # ----------------------------------------------------------------------------------------------------------------------------------
 # ==================================================================================================================================
-projectname      : str                           # Name of output files
-outputformat     : int                           # Mesh output format
-outputbytes      : type                          # Mesh output bytes
+projectname      : str                               # Name of output files
+outputformat     : list[int]                         # Mesh output format
+outputbytes      : type                              # Mesh output bytes
 outputcompression: type                          # Mesh output compression
 
 debugmesh        : bool                          # Mesh output debug mesh
