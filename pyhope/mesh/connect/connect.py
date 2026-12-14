@@ -214,46 +214,19 @@ def get_nonconnected_sides(sides: list, mesh: meshio.Mesh) -> tuple[tuple, npt.N
     return nConnSide, nConnCenter
 
 
-def periodic_update(sides: tuple, elems: tuple, vv: npt.NDArray) -> None:
-    """Update the mesh after connecting periodic sides
+def periodic_pair_nodes(sides: tuple, elems: tuple) -> tuple[npt.NDArray, npt.NDArray]:
+    """ Return the matched master and slave node IDs of a periodic side pair
     """
     # Local imports ----------------------------------------
     import pyhope.mesh.mesh_vars as mesh_vars
     from pyhope.mesh.mesh_common import sidetovol2
     # ------------------------------------------------------
-    # Periodic corrections are only supported for hexahedral elements
-    if elems[0].type % 10 != 8 or elems[1].type % 10 != 8:
-        return
-
-    nGeo:   Final[int]         = mesh_vars.nGeo
-    points: Final[npt.NDArray] = mesh_vars.mesh.points
-    tol:    Final[float]       = mesh_vars.tolPeriodic
-
-    # for iy, ix in np.ndindex(nodes.shape[:2]):
-    #     node   = nodes[ix, iy]
-    #     nbNode = nbNodes[indices[ix, iy, 0], indices[ix, iy, 1]]
-    #
-    #     # Sanity check if the periodic vector matches
-    #     if not np.allclose(vv['Dir'], mesh_vars.mesh.points[nbNode] - mesh_vars.mesh.points[node],
-    #                        rtol=mesh_vars.tolPeriodic, atol=mesh_vars.tolPeriodic):
-    #         hopout.error('Error in periodic update, periodic vector does not match!')
-    #
-    #     # Center between both points
-    #     center = 0.5 * (mesh_vars.mesh.points[node] + mesh_vars.mesh.points[nbNode])
-    #
-    #     lowerP = copy.copy(center)
-    #     upperP = copy.copy(center)
-    #     for key, val in enumerate(vv['Dir']):
-    #         lowerP[key] -= 0.5 * val
-    #         upperP[key] += 0.5 * val
-    #
-    #     mesh_vars.mesh.points[  node] = lowerP
-    #     mesh_vars.mesh.points[nbNode] = upperP
+    nGeo:     Final[int] = mesh_vars.nGeo
+    elemType: Final[int] = elems[0].type
 
     # Map the meshio nodes to the tensor-product nodes
-    elemType = elems[0].type
-    nodes    = elems[0].nodes[sidetovol2(nGeo, 0            , sides[0].face, elemType)]
-    nbNodes  = elems[1].nodes[sidetovol2(nGeo, sides[1].flip, sides[1].face, elemType)]
+    nodes   = elems[0].nodes[sidetovol2(nGeo, 0            , sides[0].face, elemType)]
+    nbNodes = elems[1].nodes[sidetovol2(nGeo, sides[1].flip, sides[1].face, elemType)]
 
     # INFO: THIS CURRENTLY MIGHT NOT WORK SINCE WE POTENTIALLY ONLY HAVE THE CORNER NODES AVAILABLE
     try:
@@ -268,19 +241,44 @@ def periodic_update(sides: tuple, elems: tuple, vv: npt.NDArray) -> None:
             hopout.error('Error in periodic update, node IDs do not match!')
     # Fallback to comparison of physical coordinates
     except KeyError:
+        pass
+
+    return nodes, nbNodes
+
+
+def periodic_update(pairs: list[tuple[npt.NDArray, npt.NDArray, npt.NDArray]]) -> None:
+    """ Update the mesh after connecting periodic sides
+    """
+    # Local imports ----------------------------------------
+    import pyhope.mesh.mesh_vars as mesh_vars
+    # ------------------------------------------------------
+    points: Final[npt.NDArray] = mesh_vars.mesh.points
+    tol:    Final[float]       = mesh_vars.tolPeriodic
+
+    refPoints:    Final[npt.NDArray] = points.copy()
+    targetSum:    npt.NDArray        = np.zeros_like(points, dtype=float)
+    targetCount:  npt.NDArray        = np.zeros(len(points), dtype=np.int64)
+
+    for nodes, nbNodes, vv in pairs:
         # Check if periodic vector matches using vectorized np.allclose
-        if not np.allclose(points[nodes] + vv, points[nbNodes], rtol=tol, atol=tol):
+        if not np.allclose(refPoints[nodes] + vv, refPoints[nbNodes], rtol=tol, atol=tol):
             # Print the node coordinates
-            print(hopout.warn(f'Coordinates side[-]: {points[nodes]  }'))
-            print(hopout.warn(f'Coordinates side[+]: {points[nbNodes]}'))
+            print(hopout.warn(f'Coordinates side[-]: {refPoints[nodes]  }'))
+            print(hopout.warn(f'Coordinates side[+]: {refPoints[nbNodes]}'))
             hopout.error('Error in periodic update, periodic vector does not match!')
 
-    # Calculate the center for both points
-    centers = 0.5 * (points[nodes] + points[nbNodes])
+        # Calculate the center for both points
+        centers = 0.5 * (refPoints[nodes] + refPoints[nbNodes])
 
-    # Update the mesh points for both node and nbNode
-    points[nodes]   = centers - 0.5*vv
-    points[nbNodes] = centers + 0.5*vv
+        # Update the mesh points for both node and nbNode
+        np.add.at(targetSum,   nodes,   centers - 0.5*vv)
+        np.add.at(targetSum,   nbNodes, centers + 0.5*vv)
+        np.add.at(targetCount, nodes,   1)
+        np.add.at(targetCount, nbNodes, 1)
+
+    # Write each touched node as the average of its targets
+    touched = targetCount > 0
+    points[touched] = targetSum[touched] / targetCount[touched, None]
 
 
 # PERF: The parallel version does not really speed up the process
@@ -488,6 +486,9 @@ def ConnectMesh() -> None:
 
     bar.step(2*int(np.count_nonzero(plain)))
 
+    # Periodic node pairs are collected here and applied once after the loop
+    periodicPairs: list[tuple[npt.NDArray, npt.NDArray, npt.NDArray]] = []
+
     # The remaining sides carry an inner / periodic BC
     for val in internal[~plain].tolist():
         sideIDs   = val
@@ -539,7 +540,12 @@ def ConnectMesh() -> None:
             for e in locElems:
                 passedTypes[e.type] = passedTypes.get(e.type, 0) + 1
         else:
-            periodic_update(locSides, locElems, VV)
+            nodes, nbNodes = periodic_pair_nodes(locSides, locElems)
+            periodicPairs.append((nodes, nbNodes, VV))
+
+    # Apply all periodic corrections
+    if doPeriodicCorrect:
+        periodic_update(periodicPairs)
 
     if passedTypes:
         print(hopout.warn(hopout.Colors.WARN + '─'*(46-16) + hopout.Colors.END))
