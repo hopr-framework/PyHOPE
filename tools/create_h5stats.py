@@ -75,7 +75,7 @@ def collectStats(file_path: str) -> dict:
 def writeTOML(stats: dict, output_file: str = 'analyze.toml') -> None:
     # TOML tables can't have slashes, so replace with dot or underscore
     toml_compatible_stats = {name.replace('/', '.') : values for name, values in stats.items()}
-    with open(output_file, 'w') as f:
+    with open(output_file, 'w', encoding='utf-8') as f:
         toml.dump(toml_compatible_stats, f)
     print(f'Stats written to {output_file}')
 

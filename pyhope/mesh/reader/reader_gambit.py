@@ -98,7 +98,7 @@ def ReadGambit(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
 
     for fnum, fname in enumerate(fnames):
         # Check if the file is using ASCII format internally
-        with open(fname, 'r') as f:
+        with open(fname, 'r', encoding='utf-8') as f:
             # Check if the file is in ASCII format
             try:
                 # Read the file content

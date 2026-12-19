@@ -59,7 +59,7 @@ def draw_table(results: list) -> None:
 
 # Parse the log file
 try:
-    with open(convfile, "r") as f:
+    with open(convfile, 'r', encoding='utf-8') as f:
         lines = f.readlines()
 except FileNotFoundError:
     sys.exit(f"Error: File '{convfile}' not found.")

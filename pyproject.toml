@@ -193,13 +193,16 @@ extend-select = [
 ignore = [
   "EXE001",   # shebang-not-executable             - we use shebang as file format identifier
   "I001",     # unsorted-imports                   - we use logical sorting instead of alphabetical
+  "PLR0402",  # manual-from-import                 - we want every import specify the module name
   "RET501",   # unnecessary-return-none            - we want to be explicit about our return values
   "RUF001",   # ambiguous-unicode-character-string - we want to use all characters
   "RUF100",   # unused-noqa                        - we want to have multiple linters, thus sometimes more exceptions are necessary
+  "RUF105",   # noqa-comments                      - we want portable comments
+  "RUF201",   # rule-codes-in-selectors            - we want explicit rules
   "UP009",    # utf8-encoding-declaration          - we want to be explicit about our encoding
   # "UP007",    # non-pep604-annotation-union        - we want explicit typing.Union annotations
+  "UP015",    # redundant-open-modes               - we want explicit modes
   "UP045",    # non-pep604-annotation-optional     - we want explicit typing.Optional annotations
-  "PLR0402",  # manual-from-import                 - we want every import specify the module name
   # INFO: False positives
   "RET503",   # implicit-return                    - ruff does not detect hopout.error[NoReturn]
   # TODO: These should be fixed eventually

@@ -309,7 +309,7 @@ def CheckUnittest() -> None:
     hopout.small_banner('Verifying unittests')
 
     # Suppress output to standard output
-    with open(os.devnull, 'w') as null, redirect_stderr(null):
+    with open(os.devnull, 'w', encoding='utf-8') as null, redirect_stderr(null):
         loader  = unittest.TestLoader()
         suite   = loader.loadTestsFromTestCase(TestLibraryMethods)
         runner  = unittest.TextTestRunner(verbosity=0, resultclass=TestOutput)

@@ -170,7 +170,7 @@ def CheckInstall(path: Optional[str] = None) -> None:
             # Suppress output to standard output
             try:
                 # All code that should have silent stdout here
-                with open(os.devnull, 'w') as null, redirect_stdout(null), ReadConfig(parameter) as rc:
+                with open(os.devnull, 'w', encoding='utf-8') as null, redirect_stdout(null), ReadConfig(parameter) as rc:
                     params = rc
             except Exception:
                 # Config read failed
@@ -195,7 +195,7 @@ def CheckInstall(path: Optional[str] = None) -> None:
                 # Only perform mesh replacements if we actually need to
                 if needsMesh:
                     meshTmp = tempfile.TemporaryDirectory()
-                    replIni = pathlib.Path(parameter).read_text()
+                    replIni = pathlib.Path(parameter).read_text(encoding='utf-8')
 
                     for meshFile in meshNames:
                         # Skip mesh files that are already valid
@@ -227,7 +227,7 @@ def CheckInstall(path: Optional[str] = None) -> None:
 
                     if meshOK:
                         parameter = os.path.join(meshTmp.name, 'parameter.ini')  # ty:ignore[no-matching-overload]
-                        pathlib.Path(parameter).write_text(replIni)
+                        pathlib.Path(parameter).write_text(replIni, encoding='utf-8')
 
                     if not meshOK:
                         # Cleanup temporary directory
