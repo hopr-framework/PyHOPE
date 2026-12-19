@@ -50,7 +50,7 @@ concurrency:
 env:
   UV_LINK_MODE: copy
   # Define the Gmsh version
-  GMSH_VERSION: "4.15.2.post1"
+  GMSH_VERSION: "5.0.0.post1"
   # Define the Python version
   # PYTHON311_VERSION: 3.11.17-slim-trixie
   # PYTHON312_VERSION: 3.12.15-slim-trixie

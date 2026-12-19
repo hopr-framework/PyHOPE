@@ -178,7 +178,7 @@ class Gitlab:
                               )
     LIB_VERSION: dict[str, dict[str, str]] = {  # noqa: RUF012
         'linux': {
-            'x86_64' : '4.15.2.post1',
+            'x86_64' : '5.0.0.post1',
             'aarch64': '4.13.1.post1'
         },
         'darwin': {
@@ -187,7 +187,7 @@ class Gitlab:
     }
     LIB_SUPPORT: dict[str, dict[str, str]] = {  # noqa: RUF012
         'linux': {
-            'x86_64' : '54753d19e73bd8e1e671b576bb70c2adc56237c07ac60215f5478b5f0d369017',
+            'x86_64' : 'fbaf0efa80fd40ddc99b2e192750940d4fd488811a6def4568387c750f952a2c',
             'aarch64': '104fe49eeb75ee91cb237acd251533aae98fb48c7e4e16517be6c0f4ccf677da'
         },
         'darwin': {

@@ -27,7 +27,7 @@
 # ----------------------------------------------------------------------------------------------------------------------------------
 import os
 import sys
-import build  # ty: ignore [unresolved-import]
+import build  # ty: ignore [import-not-found]
 import contextlib
 # import errno
 import multiprocessing
@@ -40,7 +40,7 @@ import tarfile
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
-from typing import Optional, Final
+from typing import Optional, Final, cast
 # ==================================================================================================================================
 
 # Output some runtime information
@@ -67,7 +67,7 @@ def get_latest_version(fetch_fn: Callable, name: str, fallback: str) -> str:
     try:
         version = fetch_fn()
         if version:
-            print_step(f' {name:<13} → resolved: {version}')
+            print_step(f' {name:<13} → resolved: {version}' + ('' if version == fallback else f' (from {fallback})'))
             return version
     except Exception as exc:
         print_step(f' {name:<13} → version check failed ({exc}), using fallback: {fallback}')
@@ -116,6 +116,24 @@ def configure(configure_cmd: list, cwd: Optional[str] = None, env: Optional[dict
 
 def compile(install_cmd: Optional[list] = None, ncores: int = 1, cwd: Optional[str] = None, env: Optional[dict] = None) -> None:
     # Build the software
+    build_dir = cwd or os.getcwd()
+    if install_cmd and install_cmd[0] == 'cmake' and os.path.isfile(os.path.join(build_dir, 'CMakeCache.txt')):
+        print_step(f'Building with cmake ({ncores} cores)')
+        subprocess.run(['cmake', '--build', build_dir, '-j', str(ncores)],
+                       check=True,
+                       cwd=cwd,
+                       env=env,
+                       stderr=sys.stderr,
+                       stdout=sys.stdout)
+        print_step('Installing with cmake...')
+        subprocess.run(install_cmd,
+                       check=True,
+                       cwd=cwd,
+                       env=env,
+                       stderr=sys.stderr,
+                       stdout=sys.stdout)
+        return
+
     print_step(f'Building with {ncores} cores')
     subprocess.run(['make', f'-j{ncores}'], check=True, cwd=cwd, env=env, stderr=sys.stderr, stdout=sys.stdout)
 
@@ -125,21 +143,25 @@ def compile(install_cmd: Optional[list] = None, ncores: int = 1, cwd: Optional[s
         subprocess.run(install_cmd, check=True, cwd=cwd, stderr=sys.stderr, stdout=sys.stdout)
 
 
+# Get systemc architecture
+arch = platform.machine()
+
 # Define paths
 WORK_DIR     = os.path.join(os.getcwd(), 'build_macos')
 os.makedirs(WORK_DIR, exist_ok=True)
 
 BUILD_DIR    = os.path.join(WORK_DIR, 'build')
 INSTALL_DIR  = os.path.join(WORK_DIR, 'gmsh_install')
+NINJA_DIR    = os.path.join(BUILD_DIR, 'ninja')
 # Doxygen_DIR  = os.path.join(WORK_DIR, 'doxygen')
 
 # HDF5
 HDF5_DIR     = os.path.join(WORK_DIR, 'hdf5')
-HDF5_VERSION = '1.14.6'
+HDF5_VERSION = '2.3.0'
 
 # zlib
 ZLIB_DIR     = os.path.join(WORK_DIR, 'zlib')
-ZLIB_VERSION = '1.3.1'
+ZLIB_VERSION = '1.4'
 ZLIB_URL     = ('madler', 'zlib')
 
 # minizip-ng
@@ -149,26 +171,26 @@ ZLIB_URL     = ('madler', 'zlib')
 
 # TK
 TK_DIR       = os.path.join(WORK_DIR, 'tk')
-TK_VERSION   = '9.0.3'
+TK_VERSION   = '9.1.0'
 # TK_URL       = ('https://sourceforge.net/projects/tcl/files/Tcl/', r'href="[^"]+/Tcl/(\d+\.\d+\.\d+)/"')
 
 # TCL
 TCL_DIR      = os.path.join(WORK_DIR, 'tcl')
-TCL_VERSION  = '9.0.3'
+TCL_VERSION  = '9.1.0'
 # TCL_URL      = ('https://sourceforge.net/projects/tcl/files/Tcl/', r'href="[^"]+/Tcl/(\d+\.\d+\.\d+)/"')
 
 # CGNS
 CGNS_DIR     = os.path.join(WORK_DIR, 'CGNS')
-CGNS_VERSION = 'v4.5.0'
+CGNS_VERSION = 'v4.5.2'
 CGNS_URL     = ('CGNS', 'CGNS', 'v')
 
 # OpenCASCADE
 OCC_DIR      = os.path.join(WORK_DIR, 'occt')
-OCC_VERSION  = 'V7_9_3'
+OCC_VERSION  = 'V8_0_2'
 # OCC_URL      = ('Open-Cascade-SAS', 'OCCT', 'V')
 
 # FreeType
-FREETYPE_VERSION = '2.14.1'
+FREETYPE_VERSION = '2.15.0'
 FREETYPE_DIR     = os.path.join(WORK_DIR, 'freetype')
 FREETYPE_URL     = ('freetype', 'freetype2')
 
@@ -179,17 +201,17 @@ LIBXFT_URL     = ('https://xorg.freedesktop.org/releases/individual/lib/', r'lib
 
 # libPNG
 LIBPNG_DIR     = os.path.join(WORK_DIR, 'libpng')
-LIBPNG_VERSION = '1.6.50'
+LIBPNG_VERSION = '1.6.59'
 LIBPNG_URL     = ('glennrp', 'libpng')
 
 # libJPEG
 LIBJPEG_TURBO_DIR     = os.path.join(WORK_DIR, 'libjpeg-turbo')
-LIBJPEG_TURBO_VERSION = '3.1.2'
+LIBJPEG_TURBO_VERSION = '3.2.2'
 LIBJPEG_TURBO_URL     = ('libjpeg-turbo', 'libjpeg-turbo')
 
 # FLTK
 FLTK_DIR     = os.path.join(WORK_DIR, 'fltk')
-FLTK_VERSION = '1.3.11'
+FLTK_VERSION = '1.4.5'
 # FLTK_VERSION = '1.4.0'  # Currently broken, produces segfault
 # FLTK_URL     = ('fltk', 'fltk', '', r'^release-1\.3\.')
 FLTK_URL     = ('fltk', 'fltk')
@@ -199,7 +221,7 @@ GPERF_VERSION = "3.3"
 GPERF_URL     = ('https://ftp.gnu.org/pub/gnu/gperf/', r'gperf-(\d+\.\d+)\.tar')
 
 # Fontconfig
-FONTCONFIG_VERSION = '2.17.1'
+FONTCONFIG_VERSION = '2.18.4'
 FONTCONFIG_DIR = os.path.join(WORK_DIR, 'fontconfig')
 FONTCONFIG_URL     = ('https://www.freedesktop.org/software/fontconfig/release/', r'fontconfig-(\d+\.\d+\.\d+)\.tar')
 
@@ -208,7 +230,7 @@ FONTCONFIG_URL     = ('https://www.freedesktop.org/software/fontconfig/release/'
 # GLU_VERSION  = '9.0.3'
 
 # Gmsh
-GMSH_VERSION = '4.15.2'
+GMSH_VERSION = '5.0.0'
 GMSH_PATCH   = '1'
 GMSH_FULLVER = f'{GMSH_VERSION}.post{GMSH_PATCH}' if GMSH_PATCH else GMSH_VERSION  # ty: ignore[redundant-condition]
 GMSH_STRING  = 'gmsh_{}'.format(GMSH_VERSION.replace('.', '_'))
@@ -243,7 +265,7 @@ def _atom_tags(owner: str, repo: str) -> list[str]:
     if not entries:
         raise ValueError(f'No releases found in Atom feed for {owner}/{repo}')
 
-    return [e.text.rsplit('/', 1)[-1] for e in entries]
+    return [cast(str, e.text).rsplit('/', 1)[-1] for e in entries]
 
 
 def _parse_version(tag: str) -> Optional[str]:
@@ -300,11 +322,35 @@ LIBPNG_VERSION        = get_latest_version(lambda: _github_latest_tag (*LIBPNG_U
 LIBJPEG_TURBO_VERSION = get_latest_version(lambda: _github_latest_tag (*LIBJPEG_TURBO_URL)                  , 'LibJPEG-TURBO', LIBJPEG_TURBO_VERSION)  # noqa: E211, E501
 FLTK_VERSION          = get_latest_version(lambda: _github_latest_tag (*FLTK_URL         )                  , 'FLTK'         , FLTK_VERSION)           # noqa: E211, E501
 GPERF_VERSION         = get_latest_version(lambda: _scrape_latest     (*GPERF_URL        )                  , 'gperf'        , GPERF_VERSION)          # noqa: E211, E501
-FONTCONFIG_VERSION    = get_latest_version(lambda: _scrape_latest     (*FONTCONFIG_URL   )                  , 'FontConfig'   , FONTCONFIG_VERSION)     # noqa: E211, E501
+# FONTCONFIG_VERSION    = get_latest_version(lambda: _scrape_latest     (*FONTCONFIG_URL   )                  , 'FontConfig'   , FONTCONFIG_VERSION)     # noqa: E211, E501
 
 GMSH_VERSION          = get_latest_version(lambda: _scrape_latest     (*GMSH_URL         )                  , 'Gmsh'         , GMSH_VERSION)           # noqa: E211, E501
 GMSH_FULLVER          = f"{GMSH_VERSION}.post{GMSH_PATCH}" if GMSH_PATCH else GMSH_VERSION  # ty: ignore[redundant-condition]
 GMSH_STRING           = 'gmsh_{}'.format(GMSH_VERSION.replace('.', '_'))
+
+
+# ------------------------------------------------------------------------
+# Install Ninja via pip
+# ------------------------------------------------------------------------
+def install_ninja() -> None:
+    print_header('INSTALLING NINJA...')
+
+    if os.path.exists(NINJA_DIR):
+        shutil.rmtree(NINJA_DIR)
+    os.makedirs(NINJA_DIR, exist_ok=True)
+
+    subprocess.run(
+        [sys.executable, '-m', 'pip', 'install', '--no-cache-dir', '--target', NINJA_DIR, 'ninja'],
+        check=True,
+        stderr=sys.stderr,
+        stdout=sys.stdout,
+    )
+
+    ninja_bin = os.path.join(NINJA_DIR, 'bin')
+    ninja_exe = shutil.which('ninja', path=ninja_bin) or os.path.join(ninja_bin, 'ninja')
+    os.environ['PATH'] = f'{os.path.dirname(ninja_exe)}{os.pathsep}{os.environ.get("PATH", "")}'
+    os.environ['CMAKE_MAKE_PROGRAM'] = ninja_exe
+    print_step(f'Ninja installed at: {ninja_exe}')
 
 
 # ------------------------------------------------------------------------
@@ -354,25 +400,27 @@ def build_zlib() -> None:
     extract(file, BUILD_DIR)
 
     zlib_src_dir = os.path.join(BUILD_DIR, f'zlib-{ZLIB_VERSION}')
+    zlib_build_dir = os.path.join(zlib_src_dir, 'build')
+    os.makedirs(zlib_build_dir, exist_ok=True)
     conf_cmd = [ 'cmake',
-                 '-G', 'Unix Makefiles',
+                 '-G', 'Ninja',
                  f'-DCMAKE_INSTALL_PREFIX={ZLIB_DIR}',
                  '-DCMAKE_POSITION_INDEPENDENT_CODE=ON',
                  '-DBUILD_SHARED_LIBS=OFF',
                  '-DZLIB_BUILD_EXAMPLES=OFF',
-                 '.'
+                 zlib_src_dir
                ]
     conf_env = os.environ.copy()
-    conf_env['CFLAGS']   = '-O2 -fPIC'
-    conf_env['CXXFLAGS'] = '-O2 -fPIC'
+    conf_env['CFLAGS']   = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS'] = '-O2 -flto -fPIC'
 
-    build_cmd = ['make', 'install']
+    build_cmd = ['cmake', '--install', zlib_build_dir, '--prefix', ZLIB_DIR]
 
     if os.path.exists(ZLIB_DIR):
         shutil.rmtree(ZLIB_DIR)
 
-    configure(conf_cmd,              env=conf_env, cwd=zlib_src_dir)
-    compile( build_cmd, build_cores, env=conf_env, cwd=zlib_src_dir)
+    configure(conf_cmd,              env=conf_env, cwd=zlib_build_dir)
+    compile( build_cmd, build_cores, env=conf_env, cwd=zlib_build_dir)
 
 
 # ------------------------------------------------------------------------
@@ -387,7 +435,7 @@ def build_zlib() -> None:
 #
 #     minizip_src_dir = os.path.join(BUILD_DIR, f'minizip-ng-{MINIZIP_VERSION}')
 #     conf_cmd = [ 'cmake',
-#                  '-G', 'Unix Makefiles',
+#                  '-G', 'Ninja',
 #                  '-DCMAKE_INSTALL_PREFIX={}'.format(MINIZIP_DIR),
 #                  '-DCMAKE_POSITION_INDEPENDENT_CODE=ON',
 #                  '-DBUILD_SHARED_LIBS=OFF',
@@ -403,11 +451,11 @@ def build_zlib() -> None:
 #                  '.',
 #                ]
 #     conf_env = os.environ.copy()
-#     conf_env['CFLAGS']          = '-O2 -fPIC'
-#     conf_env['CXXFLAGS']        = '-O2 -fPIC'
+#     conf_env['CFLAGS']          = '-O2 -flto -fPIC'
+#     conf_env['CXXFLAGS']        = '-O2 -flto -fPIC'
 #     conf_env['PKG_CONFIG_PATH'] = os.path.join(ZLIB_DIR, 'lib', 'pkgconfig')
 #
-#     build_cmd = ['make', 'install']
+#     build_cmd = ['ninja', 'install']
 #
 #     if os.path.exists(MINIZIP_DIR):
 #         shutil.rmtree(MINIZIP_DIR)
@@ -421,39 +469,45 @@ def build_zlib() -> None:
 # ------------------------------------------------------------------------
 def build_hdf5() -> None:
     print_header('BUILDING HDF5...')
-    HDF5_VERSION_UNDERSCORE = HDF5_VERSION.replace('.', '_')
-    HDF5_MAJOR_UNDERSCORE   = HDF5_VERSION_UNDERSCORE.rsplit('_', 1)[0]
 
     os.makedirs(BUILD_DIR, exist_ok=True)
 
-    url  = ( f'https://support.hdfgroup.org/releases/hdf5/v{HDF5_MAJOR_UNDERSCORE}/'
-             f'v{HDF5_VERSION_UNDERSCORE}/downloads/hdf5-{HDF5_VERSION}.tar.gz' )
+    url  = ( f'https://github.com/HDFGroup/hdf5/releases/download/{HDF5_VERSION}/'
+             f'hdf5-{HDF5_VERSION}.tar.gz')
     file = download(url, BUILD_DIR)
     extract(file, BUILD_DIR)
 
     hdf5_src_dir = os.path.join(BUILD_DIR, f'hdf5-{HDF5_VERSION}')
-    conf_cmd = [ './configure',
-                f'--prefix={HDF5_DIR}',
-                '--enable-static',
-                # '--enable-shared'
-                '--disable-shared',
-                '--disable-cxx',
-                '--disable-fortran',
-                '--disable-hl',
-                '--disable-tools',
-                '--disable-tests',
-                f'--with-zlib={ZLIB_DIR}',
+    hdf5_build_dir = os.path.join(hdf5_src_dir, 'build')
+    os.makedirs(hdf5_build_dir, exist_ok=True)
+
+    conf_cmd = [
+        'cmake', hdf5_src_dir,
+        '-G', 'Ninja',
+        f'-DCMAKE_INSTALL_PREFIX={HDF5_DIR}',
+        '-DCMAKE_BUILD_TYPE=Release',
+        '-DCMAKE_POSITION_INDEPENDENT_CODE=ON',
+        '-DBUILD_SHARED_LIBS=OFF',
+        '-DHDF5_BUILD_CPP_LIB=OFF',
+        '-DHDF5_BUILD_FORTRAN=OFF',
+        '-DHDF5_BUILD_HL_LIB=OFF',
+        '-DHDF5_BUILD_TOOLS=OFF',
+        '-DHDF5_BUILD_EXAMPLES=OFF',
+        '-DBUILD_TESTING=OFF',
+        '-DHDF5_ENABLE_ZLIB_SUPPORT=ON',
+        f'-DZLIB_ROOT={ZLIB_DIR}',
                 ]
     conf_env = os.environ.copy()
-    conf_env['CFLAGS'  ] = '-O2 -fPIC'
-    conf_env['CXXFLAGS'] = '-O2 -fPIC'
+    conf_env['CFLAGS'  ] = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS'] = '-O2 -flto -fPIC'
 
-    build_cmd = ['make', 'install']
+    build_cmd = ['cmake', '--install', hdf5_build_dir, '--prefix', HDF5_DIR]
+
     if os.path.exists(HDF5_DIR):
         shutil.rmtree(HDF5_DIR)
 
-    configure(conf_cmd,              env=conf_env, cwd=hdf5_src_dir)
-    compile( build_cmd, build_cores, env=conf_env, cwd=hdf5_src_dir)
+    configure(conf_cmd,              env=conf_env, cwd=hdf5_build_dir)
+    compile( build_cmd, build_cores, env=conf_env, cwd=hdf5_build_dir)
 
 
 # ------------------------------------------------------------------------
@@ -481,12 +535,14 @@ def build_tcl() -> None:
                 '--disable-shared',
                 '--enable-64bit',
                 # '--enable-shared',
+                '--disable-zipfs',
                 ]
     conf_env = os.environ.copy()
-    conf_env['CFLAGS']          = '-O2 -fPIC'
-    conf_env['CXXFLAGS']        = '-O2 -fPIC'
+    conf_env['CFLAGS']          = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS']        = '-O2 -flto -fPIC'
     # conf_env['PATH']            = '{}{}{}'.format(os.path.join(BUILD_DIR, 'bin'), os.pathsep, conf_env.get('PATH', ''))
     # conf_env['PKG_CONFIG_PATH'] = os.path.join(MINIZIP_DIR, 'lib64', 'pkgconfig')
+    # conf_env["TCLSH_NATIVE"]    = "/io/build/tcl9.1.0/unix/tclsh"
 
     build_cmd = ['make', 'install']
 
@@ -514,15 +570,23 @@ def build_tk() -> None:
                 # '--enable-static',
                 '--disable-shared',
                 '--enable-64bit',
-                # '--enable-shared'
+                # '--enable-shared',
                 '--disable-xss',
                 '--disable-zipfs',
+                '--disable-bidi',
+                # '--disable-xft',
                 ]
     conf_env = os.environ.copy()
-    conf_env['CFLAGS']          = '-O2 -fPIC'
-    conf_env['CXXFLAGS']        = '-O2 -fPIC'
+    conf_env['CFLAGS']          = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS']        = '-O2 -flto -fPIC'
     # conf_env['PATH']            = '{}{}{}'.format(os.path.join(BUILD_DIR, 'bin'), os.pathsep, conf_env.get('PATH', ''))
     # conf_env['PKG_CONFIG_PATH'] = os.path.join(MINIZIP_DIR, 'lib64', 'pkgconfig')
+    conf_env['LDFLAGS'        ] = '-L{}'   .format(os.path.join(LIBXFT_DIR    , 'lib'    ))
+    conf_env['LDFLAGS'        ] = '-L{} {}'.format(os.path.join(TCL_DIR       , 'lib'    ), conf_env['LDFLAGS' ])
+    conf_env['PKG_CONFIG_PATH'] = os.pathsep.join([os.path.join(LIBXFT_DIR    , 'lib', 'pkgconfig'),
+                                                   os.path.join(FONTCONFIG_DIR, 'lib', 'pkgconfig'),
+                                                   os.path.join(FREETYPE_DIR  , 'lib', 'pkgconfig'),])
+    conf_env['XFT_CFLAGS'] = f"-I{os.path.join(LIBXFT_DIR, 'include')}"
 
     build_cmd = ['make', 'install']
 
@@ -556,8 +620,8 @@ def build_freetype() -> None:
                  # '--without-harfbuzz',
                  ]
     conf_env = os.environ.copy()
-    conf_env['CFLAGS']          = '-O2 -fPIC'
-    conf_env['CXXFLAGS']        = '-O2 -fPIC'
+    conf_env['CFLAGS']          = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS']        = '-O2 -flto -fPIC'
     conf_env['PKG_CONFIG_PATH'] = os.path.join(ZLIB_DIR, 'lib', 'pkgconfig')
 
     build_cmd = ['make', 'install']
@@ -593,8 +657,8 @@ def build_libpng() -> None:
                  # '--enable-shared',
                  ]
     conf_env = os.environ.copy()
-    conf_env['CFLAGS']          = '-O2 -fPIC'
-    conf_env['CXXFLAGS']        = '-O2 -fPIC'
+    conf_env['CFLAGS']          = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS']        = '-O2 -flto -fPIC'
     conf_env['PKG_CONFIG_PATH'] = os.path.join(ZLIB_DIR, 'lib', 'pkgconfig')
 
     build_cmd = ['make', 'install']
@@ -615,12 +679,14 @@ def build_libjpeg() -> None:
     print_header('BUILDING LIBJPEG(-TURBO)')
 
     libjpeg_src_dir = os.path.join(BUILD_DIR, f'libjpeg-turbo-{LIBJPEG_TURBO_VERSION}')
+    libjpeg_build_dir = os.path.join(libjpeg_src_dir, 'build')
     if os.path.exists(libjpeg_src_dir):
         shutil.rmtree(libjpeg_src_dir)
 
     url = f'https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/{LIBJPEG_TURBO_VERSION}/libjpeg-turbo-{LIBJPEG_TURBO_VERSION}.tar.gz'
     file = download(url, BUILD_DIR)
     extract(file, BUILD_DIR)
+    os.makedirs(libjpeg_build_dir, exist_ok=True)
 
     # conf_cmd  = ['./configure',
     #              '--prefix={}'.format(LIBJPEG_TURBO_DIR),
@@ -630,7 +696,7 @@ def build_libjpeg() -> None:
     #              '--enable-shared',
     #              ]
     conf_cmd  = [ 'cmake',
-                 '-G', 'Unix Makefiles',
+                 '-G', 'Ninja',
                  '-DENABLE_STATIC=ON',
                  '-DENABLE_SHARED=OFF',
                  # '-DENABLE_STATIC=OFF',
@@ -642,19 +708,19 @@ def build_libjpeg() -> None:
                  '-DWITH_TURBOJPEG=OFF',
                  '-DWITH_JAVA=OFF',
                  '-DWITH_12BIT=OFF',
-                 '.'
+                 libjpeg_src_dir
                 ]
     conf_env = os.environ.copy()
-    conf_env['CFLAGS']   = '-O2 -fPIC'
-    conf_env['CXXFLAGS'] = '-O2 -fPIC'
+    conf_env['CFLAGS']   = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS'] = '-O2 -flto -fPIC'
 
-    build_cmd = ['make', 'install']
+    build_cmd = ['cmake', '--install', libjpeg_build_dir, '--prefix', LIBJPEG_TURBO_DIR]
 
     if os.path.exists(LIBJPEG_TURBO_DIR):
         shutil.rmtree(LIBJPEG_TURBO_DIR)
 
-    configure(conf_cmd,              env=conf_env, cwd=libjpeg_src_dir)
-    compile( build_cmd, build_cores, env=conf_env, cwd=libjpeg_src_dir)
+    configure(conf_cmd,              env=conf_env, cwd=libjpeg_build_dir)
+    compile( build_cmd, build_cores, env=conf_env, cwd=libjpeg_build_dir)
 
     print_step(f'libJPEG(-turbo) installed at: {LIBJPEG_TURBO_DIR}')
 
@@ -717,14 +783,14 @@ def build_fontconfig() -> None:
         '--enable-static',
         # '--enable-shared'
         '--disable-shared',
-        # '--disable-docs',
+        '--disable-docs',
         # '--disable-nls',
         # '--disable-cache-build',
     ]
 
     conf_env = os.environ.copy()
-    conf_env['CFLAGS'  ] = '-O2 -fPIC'
-    conf_env['CXXFLAGS'] = '-O2 -fPIC'
+    conf_env['CFLAGS'  ] = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS'] = '-O2 -flto -fPIC'
     conf_env['PKG_CONFIG_PATH'] = '{}'.format(os.path.join(FREETYPE_DIR, 'lib'  , 'pkgconfig'))
     conf_env['PATH'    ] = '{}{}{}'.format(   os.path.join(INSTALL_DIR , 'gperf', 'bin'), os.pathsep, conf_env['PATH'])
 
@@ -778,8 +844,8 @@ def build_fltk() -> None:
         '--disable-xcursor',
     ]
     conf_env = os.environ.copy()
-    conf_env['CFLAGS']   = '-O2 -fPIC'
-    conf_env['CXXFLAGS'] = '-O2 -fPIC'
+    conf_env['CFLAGS']   = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS'] = '-O2 -flto -fPIC'
 
     conf_env['CPPFLAGS'       ] = '-I{}'   .format(os.path.join(LIBPNG_DIR       , 'include'))
     conf_env['CPPFLAGS'       ] = '-I{} {}'.format(os.path.join(LIBXFT_DIR       , 'include'), conf_env['CPPFLAGS'])
@@ -813,7 +879,7 @@ def build_fltk() -> None:
                                                   conf_env['PKG_CONFIG_PATH'])
 
     build_cmd = ['make', 'install']
-    # build_cmd = ['cmake', '--build', 'build', 'install']
+    # build_cmd = ['ninja', '-C', 'build', 'install']
 
     if os.path.exists(FLTK_DIR):
         shutil.rmtree(FLTK_DIR)
@@ -845,8 +911,8 @@ def build_gperf() -> None:
     ]
 
     conf_env = os.environ.copy()
-    conf_env['CFLAGS']   = '-O2 -fPIC'
-    conf_env['CXXFLAGS'] = '-O2 -fPIC'
+    conf_env['CFLAGS']   = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS'] = '-O2 -flto -fPIC'
 
     build_cmd = ['make', 'install']
 
@@ -865,6 +931,7 @@ def build_cgns() -> None:
     print_header('BUILDING CGNS...')
 
     cgns_dir = os.path.join(BUILD_DIR, 'cgns')
+    cgns_build_dir = os.path.join(CGNS_DIR, 'build')
     if os.path.exists(cgns_dir):
         shutil.rmtree(cgns_dir)
 
@@ -873,8 +940,8 @@ def build_cgns() -> None:
     subprocess.run(['git', 'checkout', CGNS_VERSION          ], check=True, cwd=cgns_dir)
 
     conf_env = os.environ.copy()
-    conf_env['CFLAGS']    = '-O2 -fPIC'
-    conf_env['CXXFLAGS']  = '-O2 -fPIC'
+    conf_env['CFLAGS']    = '-O2 -flto -fPIC'
+    conf_env['CXXFLAGS']  = '-O2 -flto -fPIC'
     if 'PATH' in conf_env:
         conf_env['PATH']  = '{}{}{}'.format(os.path.join(HDF5_DIR), os.pathsep, conf_env['PATH'])
     else:
@@ -882,7 +949,7 @@ def build_cgns() -> None:
     conf_env['HDF5_DIR']  = f'{os.path.join(HDF5_DIR)}'
     conf_env['HDF5_ROOT'] = f'{os.path.join(HDF5_DIR)}'
     conf_cmd = [
-        'cmake', cgns_dir,
+        'cmake', '-G', 'Ninja', cgns_dir,
         f'-DCMAKE_INSTALL_PREFIX={CGNS_DIR}/install',
         '-DCMAKE_BUILD_TYPE=Release',
         f'-DHDF5_DIR={HDF5_DIR}',
@@ -897,9 +964,8 @@ def build_cgns() -> None:
         '-DCGNS_BUILD_TESTING=OFF',
     ]
 
-    build_cmd = ['make', 'install']
+    build_cmd = ['cmake', '--install', cgns_build_dir, '--prefix', f'{CGNS_DIR}/install']
 
-    cgns_build_dir = os.path.join(CGNS_DIR, 'build')
     # Only needed if not performing "clean" step
     if os.path.exists(CGNS_DIR):
         shutil.rmtree(CGNS_DIR)
@@ -918,8 +984,10 @@ def build_occt() -> None:
     print_header('BUILDING OPENCASCADE...')
 
     occ_dir = os.path.join(BUILD_DIR, 'occ')
-    if os.path.exists(occ_dir):
-        shutil.rmtree(occ_dir)
+    occ_build_dir = os.path.join(OCC_DIR, 'build')
+    if os.path.exists(occ_build_dir):
+        shutil.rmtree(occ_build_dir)
+    os.makedirs(occ_build_dir, exist_ok=True)
 
     tarball_urls = (f'https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/{OCC_VERSION}.tar.gz',
                     f'https://git.dev.opencascade.org/gitweb/?p=occt.git;a=snapshot;h=refs/tags/{OCC_VERSION};sf=tgz',)
@@ -939,7 +1007,7 @@ def build_occt() -> None:
     if not extracted:
         raise RuntimeError('All OpenCASCADE sources failed — check network or version string')
 
-    # GitHub extracts as OCCT-V7_9_2/, opencascade.org as occt-V7_9_2/
+    # GitHub extracts as OCCT-V8_0_2/, opencascade.org as occt-V8_0_2/
     for candidate in (f'OCCT-{OCC_VERSION}'            , f'occt-{OCC_VERSION}',
                       f'OCCT-{OCC_VERSION.lstrip("V")}', f'occt-{OCC_VERSION.lstrip("V")}'):
         candidate_dir = os.path.join(BUILD_DIR, candidate)
@@ -950,11 +1018,11 @@ def build_occt() -> None:
         raise RuntimeError(f'Could not find extracted OCC directory in {BUILD_DIR}')
 
     conf_env = os.environ.copy()
-    conf_env['CFLAGS']   = '-O2 -fPIC -pthread'
-    conf_env['CXXFLAGS'] = '-O2 -fPIC -pthread'
+    conf_env['CFLAGS']   = '-O2 -flto -fPIC -pthread'
+    conf_env['CXXFLAGS'] = '-O2 -flto -fPIC -pthread'
     conf_env['LDFLAGS']  = '-lrt'
     conf_cmd = [
-        'cmake', occ_dir,
+        'cmake', '-G', 'Ninja', occ_dir,
         '-DCMAKE_BUILD_TYPE=Release',
         f'-DCMAKE_INSTALL_PREFIX={OCC_DIR}/install',
         '-DBUILD_LIBRARY_TYPE=Static',
@@ -984,7 +1052,7 @@ def build_occt() -> None:
         '-DUSE_FREETYPE=OFF',
     ]
 
-    build_cmd = ['make', 'install']
+    build_cmd = ['cmake', '--install', occ_build_dir, '--prefix', f'{OCC_DIR}/install']
 
     occ_build_dir = os.path.join(OCC_DIR, 'build')
     # Only needed if not performing "clean" step
@@ -1070,12 +1138,14 @@ def build_gmsh() -> None:
     conf_env['CASROOT']   = os.path.join(OCC_DIR , 'install')
     conf_env['CGNS_ROOT'] = os.path.join(CGNS_DIR, 'install')
     conf_cmd = [
-        'cmake', '..',
+        'cmake', '-G', 'Ninja', '..',
         '-DCMAKE_BUILD_TYPE=Release',
         f'-DCMAKE_INSTALL_PREFIX={INSTALL_DIR}',
+        # HDF5 (static)
+        f'-DHDF5_INCLUDE_DIRS={HDF5_DIR}/include',
+        # FreeType
         f'-DFREETYPE_LIBRARY={FREETYPE_DIR}/lib/libfreetype.a',
         f'-DFREETYPE_INCLUDE_DIRS={FREETYPE_DIR}/include',
-        f'-DHDF5_INCLUDE_DIRS={HDF5_DIR}/include',
         f'-DJPEG_LIBRARY={LIBJPEG_TURBO_DIR}/lib64/libjpeg.a',
         f'-DJPEG_INCLUDE_DIR={LIBJPEG_TURBO_DIR}/include',
         # '-DPNG_LIBRARY={}/lib/libpng.so'.format(LIBPNG_DIR),
@@ -1093,6 +1163,7 @@ def build_gmsh() -> None:
         '-DENABLE_GMP=OFF',
         '-DENABLE_MESH=ON',
         '-DENABLE_MPEG_ENCODE=OFF',
+        '-DENABLE_NETGEN=0',
         '-DENABLE_OCC=ON',
         '-DENABLE_OCC_STATIC=ON',
         '-DENABLE_OPENMP=OFF',
@@ -1101,8 +1172,8 @@ def build_gmsh() -> None:
         '-DENABLE_POPPLER=OFF',
         '-DENABLE_POST=ON',
         # '-DENABLE_SOLVER=OFF',
-        '-DENABLE_TOUCHBAR=OFF',
         '-DENABLE_SYSTEM_CONTRIB=OFF',
+        '-DENABLE_TOUCHBAR=OFF',
         # '-DENABLE_PACKAGE_STRIP=ON',
         '-DGMSH_PACKAGER=NRG',
         '-DX11_ICE_LIB=OFF'  # Force disable libICE support with a very ugly hack
@@ -1225,16 +1296,17 @@ def package() -> None:
 # Run the build steps in order
 if __name__ == '__main__':
     clean()
+    install_ninja()
     # Build all dependencies
     build_zlib()
     # build_minizip()
     build_hdf5()
     build_tcl()
-    build_tk()
     build_freetype()
     build_gperf()
     build_fontconfig()
     build_libxft()
+    build_tk()
     build_libpng()
     build_libjpeg()
     build_fltk()
