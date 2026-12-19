@@ -24,6 +24,7 @@ repos:
       # Paths are configured under [tool.vulture] in pyproject.toml
       - id: vulture
         name: vulture    [dead code]
+        exclude: \.gmsh$
 
   - repo: https://github.com/astral-sh/ty-pre-commit
     # Ty version
