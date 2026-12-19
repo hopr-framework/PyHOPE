@@ -444,9 +444,9 @@ def CheckHealth() -> None:
         gmshs = symbols.WARN
 
     DependencyHealth('Gmsh'    , version=gmshv,  status=gmshs, info=gmshi)
-    # Warn if we know that Gmsh uses an outdated CGNS
+    # Warn if we know that Gmsh doesn't contain the serendipity fix
     if gmshp is not None and gmshp.strip() != 'NRG':  # pragma: no cover
-        print(hopout.warn('Detected Gmsh package uses an outdated CGNS (v3.4). ' +
+        print(hopout.warn('Detected Gmsh package misses serendipity fix. ' +
                           'For compatibility, replace with the updated NRG version'))
 
     try:

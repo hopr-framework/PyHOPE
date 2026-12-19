@@ -11,7 +11,7 @@ Read and convert meshes generated with external mesh generators
 PyHOPE internally utilizes [Gmsh](https://gmsh.info) for the initial mesh generation and conversion before switching to its internal representation. The internal representation is loosely based on [meshio](https://github.com/nschloe/meshio) but augmented with additional information required for high-order meshes. This allows users to read and convert meshes generated with external mesh generators such as ANSA, Gmsh, or Cubit.
 
 !!! info
-    PyHOPE currently comes with a patched version of Gmsh which includes a fix for serendipity elements and the internal CGNS updated to version `v4.5`. While PyHOPE can work with the upstream version of Gmsh, it is recommended to use the provided patched version. Future releases of Gmsh might include the required fixes.
+    PyHOPE currently comes with a patched version of Gmsh which includes a fix for serendipity elements. While PyHOPE can work with the upstream version of Gmsh, it is recommended to use the provided patched version. Future releases of Gmsh might include the required fixes.
 
 ## File Formats
 
