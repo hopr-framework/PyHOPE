@@ -55,13 +55,10 @@ runs:
         if ! command -v apt-get &> /dev/null; then exit 0; fi
         [ -d /var/lib/apt/lists/partial ] || apt-get update
         apt-get install -y --no-install-recommends \
-          libglu1-mesa   \
-          libglut3.12    \
+          libgl1         \
           libgomp1       \
           libpng16-16t64 \
-          libxcursor1    \
-          libxft2        \
-          libxinerama1
+          libxft2
 
     - name: Ensure NodeJS
       shell: bash
