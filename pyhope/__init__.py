@@ -161,7 +161,7 @@ def Mesh(*args: str, stdout: bool = False, stderr: bool = True) -> GeneratorType
                 raise ValueError(f'Mesh file not a valid HDF5 file: {arg}')
 
         # Suppress output to standard output
-        with ExitStack() as stack, open(os.devnull, 'w') as null:
+        with ExitStack() as stack, open(os.devnull, 'w', encoding='utf-8') as null:
             if not stdout:
                 stack.enter_context(redirect_stdout(null))
             if not stderr:

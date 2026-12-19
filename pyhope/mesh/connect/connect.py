@@ -159,8 +159,8 @@ def find_bc_index(bcs: list | tuple, key: str) -> Optional[int]:
         if key == bc.name:
             return iBC
         # Try again without the leading 'BC_'
-        if key[:3] == 'BC_' and key[3:] == bc.name or \
-           key[:3] == 'bc_' and key[3:] == bc.name:
+        if (key[:3] == 'BC_' and key[3:] == bc.name) or \
+           (key[:3] == 'bc_' and key[3:] == bc.name):
             return iBC
     return None
 

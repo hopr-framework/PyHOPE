@@ -1134,13 +1134,13 @@ def build_gmsh() -> None:
     shutil.copytree(os.path.join(BUILD_DIR, lib, 'usr', 'include/'), os.path.join(WORK_DIR, 'build', 'include') , dirs_exist_ok=True, symlinks=True)  # noqa: E501
 
     # Now, patch the file paths
-    filedata = pathlib.Path(os.path.join(BUILD_DIR, 'lib64', 'pkgconfig', 'glu.pc')).read_text()
+    filedata = pathlib.Path(os.path.join(BUILD_DIR, 'lib64', 'pkgconfig', 'glu.pc')).read_text(encoding='utf-8')
 
     # Replace the target string
     filedata = filedata.replace('/usr', os.path.join(WORK_DIR, 'build'))
 
     # Write the file out again
-    pathlib.Path(os.path.join(BUILD_DIR, 'lib64', 'pkgconfig', 'glu.pc')).write_text(filedata)
+    pathlib.Path(os.path.join(BUILD_DIR, 'lib64', 'pkgconfig', 'glu.pc')).write_text(filedata, encoding='utf-8')
 
     gmsh_dir = os.path.join(WORK_DIR, 'gmsh')
     if os.path.exists(gmsh_dir):
@@ -1192,13 +1192,13 @@ def build_gmsh() -> None:
                                                      conf_env['CMAKE_INCLUDE_PATH'])
 
     # Now, patch the file paths
-    filedata = pathlib.Path(os.path.join(WORK_DIR, 'gmsh', 'CMakeLists.txt')).read_text()
+    filedata = pathlib.Path(os.path.join(WORK_DIR, 'gmsh', 'CMakeLists.txt')).read_text(encoding='utf-8')
 
     # Replace the target string
     filedata = filedata.replace('--use-gl --use-images --ldflags', '--use-gl --use-images --ldstaticflags')
 
     # Write the file out again
-    pathlib.Path(os.path.join(WORK_DIR, 'gmsh', 'CMakeLists.txt')).write_text(filedata)
+    pathlib.Path(os.path.join(WORK_DIR, 'gmsh', 'CMakeLists.txt')).write_text(filedata, encoding='utf-8')
 
     conf_env['PATH']      = '{}{}{}'.format(os.path.join(HDF5_DIR, 'bin'), os.pathsep, conf_env['PATH'])
     conf_env['PATH']      = '{}{}{}'.format(os.path.join(FLTK_DIR, 'bin'), os.pathsep, conf_env['PATH'])
@@ -1396,7 +1396,7 @@ def package() -> None:
     """
 
     # Open the file in write mode and write the content
-    pathlib.Path(os.path.join(WORK_DIR, 'pyproject.toml')).write_text(pyproject)
+    pathlib.Path(os.path.join(WORK_DIR, 'pyproject.toml')).write_text(pyproject, encoding='utf-8')
 
     builder = build.ProjectBuilder(WORK_DIR)
     builder.build('wheel', os.path.join(WORK_DIR, 'dist'))

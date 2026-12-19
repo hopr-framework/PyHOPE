@@ -95,7 +95,7 @@ def find_git_root() -> str:
 def parse_dependencies(toml_file: str) -> list:
     """ Parse the pyproject.toml file to obtain the dependencies
     """
-    content = pathlib.Path(toml_file).read_text()
+    content = pathlib.Path(toml_file).read_text(encoding='utf-8')
 
     dependencies_match = re.search(r'dependencies\s*=\s*\[([^\]]+)\]', content, re.DOTALL)
     if not dependencies_match:
