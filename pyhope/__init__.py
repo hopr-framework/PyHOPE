@@ -27,6 +27,7 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
+from pyhope import __lazy                 # noqa: F401
 from collections import namedtuple
 from collections.abc import Callable
 from contextlib import contextmanager
