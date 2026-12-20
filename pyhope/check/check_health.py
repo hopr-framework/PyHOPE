@@ -307,6 +307,38 @@ def PackageHealth(   pkg:      str,
         hopout.printtest(f'{pkg} (PyPI: v{pypiver}) is not installed', symbol)
 
 
+def PythonHealth(program: str) -> None:
+    """ Print the Python interpreter version
+    """
+    # Standard libraries -----------------------------------
+    import platform
+    import sys
+    from importlib import metadata as importlib_metadata
+    # Local imports ----------------------------------------
+    import pyhope.output.output as hopout
+    # ------------------------------------------------------
+
+    version = platform.python_version()
+    info    = f' ({platform.python_implementation()}'
+    # Lazy imports (PEP 810) exist from Python 3.15 onwards
+    if hasattr(sys, 'get_lazy_imports'):
+        info += f', lazy imports: {sys.get_lazy_imports()}'
+    info   += ')'
+
+    # Compare against Requires-Python of the installed distribution
+    try:
+        requires = importlib_metadata.metadata(program).get('Requires-Python')
+        # Accept pre-releases (e.g. 3.15.0b4) explicitly, independent of the packaging version
+        supported = None if not requires else SpecifierSet(requires).contains(version, prereleases=True)
+    except Exception:  # pragma: no cover
+        requires, supported = None, None
+
+    if supported is False:  # pragma: no cover
+        hopout.printtest(f'Python [v{version}]{info} is not supported (requires {requires})', hopout.Symbols.ERR)
+    else:
+        hopout.printtest(f'Python [v{version}]{info}', hopout.Symbols.OK)
+
+
 def CheckHealth() -> None:
     """ Internal health check
     """
@@ -374,6 +406,7 @@ def CheckHealth() -> None:
         # Display system and packages sections
         hopout.small_banner('System')
         PackageHealth(common.program, Version(common.version), pypi_map.get(program))
+        PythonHealth(program)
 
         hopout.info('')
         hopout.small_banner('Packages')
