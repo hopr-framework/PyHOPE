@@ -273,7 +273,6 @@ def ReadGMSH(fnames: list) -> meshio.Mesh:
     mesh.cell_sets = {k.lower(): v for k, v in mesh.cell_sets.items()}
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()
 
     return mesh
@@ -409,7 +408,6 @@ def BCCGNS(mesh: meshio.Mesh, fnames: list) -> meshio.Mesh:
                             hopout.error('Unsupported number of dimensions')
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()
     hopout.sep()
 

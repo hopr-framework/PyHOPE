@@ -319,5 +319,4 @@ def EliminateDuplicates() -> None:
     del inverseIndices
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()

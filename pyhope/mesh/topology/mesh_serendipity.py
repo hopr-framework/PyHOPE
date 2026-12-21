@@ -252,7 +252,6 @@ def convertSerendipityToFullLagrange(mesh: meshio.Mesh) -> meshio.Mesh:
     # hopout.sep()
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()
 
     return mesh

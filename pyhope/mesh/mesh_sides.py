@@ -169,5 +169,4 @@ def GenerateSides() -> None:
     bar.close()
 
     # Re-enable the garbace collector
-    gc.collect()
     gc.enable()

@@ -408,7 +408,6 @@ def MeshCartesian() -> meshio.Mesh:
     gmsh.finalize()
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()
 
     # Store the element types

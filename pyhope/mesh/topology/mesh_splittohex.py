@@ -72,6 +72,9 @@ def MeshSplitToHex(mesh: meshio.Mesh) -> meshio.Mesh:
     hopout.info('SPLITTING ELEMENTS TO HEXAHEDRA...')
     hopout.sep()
 
+    # Temporally disable the garbage collector
+    gc.disable()
+
     splitToHex = (GetLogical('doSplitToHex') if CountOption('doSplitToHex') > 0 else False) or \
                  (GetLogical(  'SplitToHex') if CountOption(  'SplitToHex') > 0 else False)
     if not splitToHex:
@@ -322,7 +325,6 @@ def MeshSplitToHex(mesh: meshio.Mesh) -> meshio.Mesh:
                        cell_sets = csets_new)  # noqa: E251
 
     # Run garbage collector to release memory
-    gc.collect()
 
     hopout.separator()
     return mesh

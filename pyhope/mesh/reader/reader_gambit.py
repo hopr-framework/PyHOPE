@@ -357,7 +357,6 @@ def ReadGambit(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
                          cell_sets = cell_sets)  # noqa: E251
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()
 
     return mesh

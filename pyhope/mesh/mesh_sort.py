@@ -478,5 +478,4 @@ def SortMesh() -> None:
             SortMeshBySnake()
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()

@@ -386,5 +386,4 @@ def CheckWatertight() -> None:
         hopout.error(f'Watertightness check failed for {len(results)} / {nconn} connections!')
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()

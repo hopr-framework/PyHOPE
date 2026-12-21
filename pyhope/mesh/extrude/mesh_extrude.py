@@ -389,7 +389,6 @@ def MeshExtrude(mesh: meshio.Mesh) -> meshio.Mesh:
                 hopout.error('Extruded element has inward pointing normal vector. Wrong extrusion direction?')
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()
 
     hopout.sep()
