@@ -24,21 +24,28 @@
 # General settings
 site_name: PyHOPE
 site_url: https://hopr-framework.github.io/PyHOPE
-repo_url: https://github.com/hopr-framework/PyHOPE
 site_description: PyHOPE documentation
 site_author: Numerics Research Group (NRG), University of Stuttgart
-copyright: Copyright &copy; 2026, <a href="https://numericsresearchgroup.org/team.html">Numerics Research Group</a>
+
+# Repository
+repo_url: https://github.com/hopr-framework/PyHOPE
 edit_uri: ""  # Disable "Edit on GitHub", just link to the repository
+
+# Copyright
+copyright: Copyright &copy; 2026, <a href="https://numericsresearchgroup.org/team.html">Numerics Research Group</a>
 
 # Build settings
 strict: true
 
-# Visual settings
+# Configuration
 theme:
   name: zensical
   variant: modern
   locale: en
   features:
+    - content.action.copy
+    - content.action.edit
+    # - content.code.annotate
     - content.code.copy
     - content.code.select
     - content.tabs.link
@@ -79,43 +86,19 @@ theme:
       toggle:
         icon: lucide/moon
         name: Switch to system preference
-  logo: assets/pyhope.svg
   favicon: assets/pyhope.svg
-
-# Navigation settings
-nav:
-  - Home: index.md
-  - Getting Started: getting-started.md
-  - User Guide:
-    - Introduction: user-guide/index.md
-    - Installation: user-guide/installation.md
-    - Library Usage: user-guide/library_usage.md
-    - Mesh Generators:
-      - Internal: user-guide/mesh-generators/internal.md
-      - External: user-guide/mesh-generators/external.md
-    - Parameter File Format: user-guide/parameter-file.md
-    - Mesh Checks / Visualization: user-guide/visualization.md
-  # - Issue Tracker: 'https://github.com/hopr-framework/PyHOPE/issues'
-  - Developer Guide:
-    - Introduction: developer-guide/index.md
-    - GitHub Workflow: developer-guide/github-workflow.md
-    - Environment Setup: developer-guide/get-the-source.md
-    - Style Guide: developer-guide/style-guide.md
-  - Mesh Format: mesh-format.md
-  - About:
-    - Authors: 'AUTHORS.md'
-    - Changelog: 'CHANGELOG.md'
-    - Code of Conduct: 'CODE_OF_CONDUCT.md'
-    - Contributing: 'CONTRIBUTING.md'
-    - License: 'LICENSE.md'
+  logo: assets/pyhope.svg
 
 # CSS settings
 extra_css:
   - css/extra.css
 
-# extra_javascript:
+extra_javascript:
 #   - https://unpkg.com/tablesort@5.3.0/dist/tablesort.min.js
 #   - javascripts/tablesort.js
+  # MathJax
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
 # Footer settings
 extra:
@@ -126,7 +109,12 @@ plugins:
   - search
   # - autorefs
   # Image zoom
-  - glightbox
+  - glightbox:
+      auto_themed: true
+  # HTML
+  - minify:
+      enabled: true
+      minify_html: true
 
 # Markdown settings
 markdown_extensions:
@@ -165,6 +153,29 @@ markdown_extensions:
   # Tables
   - tables
 
-extra_javascript:
-  - javascripts/mathjax.js
-  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+# Page tree
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - User Guide:
+    - Introduction: user-guide/index.md
+    - Installation: user-guide/installation.md
+    - Library Usage: user-guide/library_usage.md
+    - Mesh Generators:
+      - Internal: user-guide/mesh-generators/internal.md
+      - External: user-guide/mesh-generators/external.md
+    - Parameter File Format: user-guide/parameter-file.md
+    - Mesh Checks / Visualization: user-guide/visualization.md
+  # - Issue Tracker: 'https://github.com/hopr-framework/PyHOPE/issues'
+  - Developer Guide:
+    - Introduction: developer-guide/index.md
+    - GitHub Workflow: developer-guide/github-workflow.md
+    - Environment Setup: developer-guide/get-the-source.md
+    - Style Guide: developer-guide/style-guide.md
+  - Mesh Format: mesh-format.md
+  - About:
+    - Authors: 'AUTHORS.md'
+    - Changelog: 'CHANGELOG.md'
+    - Code of Conduct: 'CODE_OF_CONDUCT.md'
+    - Contributing: 'CONTRIBUTING.md'
+    - License: 'LICENSE.md'
