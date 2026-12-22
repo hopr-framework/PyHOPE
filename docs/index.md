@@ -1,3 +1,7 @@
+---
+icon: lucide/house
+---
+
 # PyHOPE {: .home-page }
 
 Mesh Generator for High-Order Meshes in Python

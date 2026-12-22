@@ -72,6 +72,8 @@ jobs:
           path: .cache
           restore-keys: |
             zensical-
+      # Print the Zensical version
+      - run: uvx zensical --version
       # Build documentation
       - run: uvx zensical build --clean
       - uses: actions/configure-pages@v6

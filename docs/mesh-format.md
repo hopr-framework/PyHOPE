@@ -1,3 +1,7 @@
+---
+icon: lucide/text-initial
+---
+
 # Mesh Format
 
 HOPR HDF5 curved mesh format used by PyHOPE
