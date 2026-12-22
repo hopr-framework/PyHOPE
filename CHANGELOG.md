@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-22
+### Added
+- IO: Support multiple simultaneous mesh output formats [7617396]
+- IO: Add support for compressed HDF5 mesh output [c8dd505]
+- Python 3.15: Enable lazy loading [69398cf]
+
+### Changed
+- Gmsh: Update Gmsh to v5.0 [a0ff276]
+- Perf: Improve mortar, sort, and connect performance [91b55b8]
+
+### Fixed
+- Mesh: Fix periodic correction for shared nodes [b30e9b6]
+- CI/CD: Update container image to Fedora 45 [534f405]
+- CI/CD: Update rules for ruff v0.17.8 [ec2d4ce]
+- CI/CD: Update rules for ty v0.0.98 [2eaf307]
+- Bump j178/prek-action from 3.1.0 to 3.1.2 [cff8f61][aeffcad]
+- Bump astral-sh/setup-uv from 10.3.3 to 10.4.0 [ac1491d]
+
+### Documentation
+- Docs: Fix math rendering [a7665cd]
+- Docs: Clean-up CSS, fix header spacing [02f2b30]
+
 ## [1.2.0] - 2026-11-27
 ### Changed
 - Goodbye Python 3.10, Hello Python 3.15 [f7b1f38]
