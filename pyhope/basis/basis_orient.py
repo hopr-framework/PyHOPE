@@ -195,5 +195,4 @@ def CheckOrient() -> None:
         print(hopout.warn('Ignored element type: {}'.format([re.sub(r"\d+$", "", mesh_vars.ELEMTYPE.inam[e][0]) for e in elemTypes])))  # ruff: ignore[line-too-long]
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()

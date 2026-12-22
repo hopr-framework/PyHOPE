@@ -164,7 +164,6 @@ def MeshExternal() -> meshio.Mesh:
     hopout.sep()
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()
 
     return mesh

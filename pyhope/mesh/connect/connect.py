@@ -632,7 +632,6 @@ def ConnectMesh() -> None:
     del sides_conn, sides_bc, sides_periodic, sides_mortar_big, sides_mortar_small
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()
 
     # hopout.sep()

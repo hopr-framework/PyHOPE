@@ -68,32 +68,33 @@ def MeshCartesian() -> meshio.Mesh:
 
     # Setup multiprocessing
     numThreads = np_mtp if np_mtp > 0 else 1
-    gmsh.option.setNumber('General.NumThreads'         , numThreads)              # Enable multithreading
-    gmsh.option.setNumber('Geometry.OCCParallel'       , 1 if np_mtp > 1 else 0)  # Enable multithreading
+    gmsh.option.setNumber('General.NumThreads',              numThreads)              # Enable multithreading
+    gmsh.option.setNumber('Geometry.OCCParallel',            1 if np_mtp > 1 else 0)  # Enable multithreading
 
     # Setup deterministic Gmsh
-    gmsh.option.setNumber('Mesh.Optimize'              , 0)                       # Skip optimizer
-    gmsh.option.setNumber('Mesh.OptimizeNetgen'        , 0)                       # Skip Netgen optimizer
-    gmsh.option.setNumber('Mesh.HighOrderOptimize'     , 0)                       # Skip high-order optimizer
-    gmsh.option.setNumber('Mesh.Smoothing'             , 0)                       # Skip mesh smoothing
-    gmsh.option.setNumber('Mesh.RandomSeed'            , 1)                       # Fixed seed for determinism
-    gmsh.option.setNumber('Mesh.RandomFactor'          , 0)                       # No perturbation
-    gmsh.option.setNumber('Mesh.SubdivisionAlgorithm'  , 0)                       # No subdivision/refinement
-    gmsh.option.setNumber('Mesh.Algorithm'             , 3)                       # Initial mesh only
-    # gmsh.option.setNumber('Mesh.Algorithm3D'           , 10)                      # HXT algorithm
-    gmsh.option.setNumber('Geometry.AutoCoherence'     , 2)                       # Remove duplicate entities
+    gmsh.option.setNumber('Mesh.Optimize',                   0)                       # Skip optimizer
+    gmsh.option.setNumber('Mesh.OptimizeNetgen',             0)                       # Skip Netgen optimizer
+    gmsh.option.setNumber('Mesh.HighOrderOptimize',          0)                       # Skip high-order optimizer
+    gmsh.option.setNumber('Mesh.HighOrderSkipQualityCheck',  1)                       # Skip Jacobian-bound quality checks
+    gmsh.option.setNumber('Mesh.Smoothing',                  0)                       # Skip mesh smoothing
+    gmsh.option.setNumber('Mesh.RandomSeed',                 1)                       # Fixed seed for determinism
+    gmsh.option.setNumber('Mesh.RandomFactor',               0)                       # No perturbation
+    gmsh.option.setNumber('Mesh.SubdivisionAlgorithm',       0)                       # No subdivision/refinement
+    gmsh.option.setNumber('Mesh.Algorithm',                  3)                       # Initial mesh only
+    # gmsh.option.setNumber('Mesh.Algorithm3D',                10)                      # HXT algorithm
+    gmsh.option.setNumber('Geometry.AutoCoherence',          2)                       # Remove duplicate entities
 
     # Avoid mesh size interpolation
-    gmsh.option.setNumber('Mesh.MeshSizeFromPoints'        , 0)
-    gmsh.option.setNumber('Mesh.MeshSizeFromCurvature'     , 0)
+    gmsh.option.setNumber('Mesh.MeshSizeFromPoints',         0)
+    gmsh.option.setNumber('Mesh.MeshSizeFromCurvature',      0)
     gmsh.option.setNumber('Mesh.MeshSizeExtendFromBoundary', 0)
 
     # To connect the generated cells, we can simply set
-    gmsh.option.setNumber('Mesh.RecombineAll'          , 1)
-    gmsh.option.setNumber('Mesh.Recombine3DAll'        , 1)
-    gmsh.option.setNumber('Mesh.RecombinationAlgorithm', 0)                       # Force 0 [Simple], 1 [Blossom]
+    gmsh.option.setNumber('Mesh.RecombineAll',               1)
+    gmsh.option.setNumber('Mesh.Recombine3DAll',             1)
+    gmsh.option.setNumber('Mesh.RecombinationAlgorithm',     0)                       # Force 0 [Simple], 1 [Blossom]
     # Force Gmsh to output all mesh elements
-    gmsh.option.setNumber('Mesh.SaveAll'               , 1)
+    gmsh.option.setNumber('Mesh.SaveAll',                    1)
 
     # Setup mesh factory
     # gmsh.option.setString('SetFactory', 'OpenCascade')
@@ -407,7 +408,6 @@ def MeshCartesian() -> meshio.Mesh:
     gmsh.finalize()
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()
 
     # Store the element types

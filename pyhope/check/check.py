@@ -61,7 +61,7 @@ def Check(args: argparse.Namespace
     common  = Common()
     hopout.header(common.program, common.version, common.commit)
 
-    # Check if we are using the NRG Gmsh version and install it if not
+    # Check if we need the NRG Gmsh version and install if required
     PkgsCheckGmsh()
 
     # Attempt to extract the directory

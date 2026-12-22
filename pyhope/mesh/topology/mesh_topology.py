@@ -302,7 +302,6 @@ def MeshChangeElemType(mesh: meshio.Mesh) -> meshio.Mesh:
                          cell_sets = csets_new)  # noqa: E251
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()
 
     hopout.sep()

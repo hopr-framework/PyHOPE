@@ -249,5 +249,4 @@ def CheckConnect() -> None:
         hopout.error(f'Connectivity check failed for {len(results)} / {nconn} connections!')
 
     # Run garbage collector to release memory
-    gc.collect()
     gc.enable()

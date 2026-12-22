@@ -100,8 +100,8 @@ def PkgsCheckGmsh() -> None:
 
     # Assume that newer versions have updated CGNS
     gmsh_version  = cast(str, gmsh_version)
-    gmsh_expected = '5.0'
-    if Version(gmsh_version) > Version(gmsh_expected):
+    gmsh_expected = '5.1'
+    if Version(gmsh_version) >= Version(gmsh_expected):
         return None
 
     # Check if the installed version is the NRG version
@@ -117,7 +117,7 @@ def PkgsCheckGmsh() -> None:
     if not PkgsMetaData('gmsh', 'Intended Audience :: NRG'):
         if IsInteractive():
             print(hopout.warn('\n'))
-            warning  = 'Detected Gmsh package uses an outdated CGNS (v3.4). For compatibility, ' + \
+            warning  = 'Detected Gmsh package misses serendipity fix. For compatibility, ' + \
                        'the package will be uninstalled and replaced with the updated NRG GMSH ' + \
                        'version. Continue? (Y/n):'
             response = input(hopout.warn(warning) + '\n')
@@ -125,7 +125,7 @@ def PkgsCheckGmsh() -> None:
                 PkgsInstallGmsh(system, arch, version='nrg')
                 return None
         else:
-            warning = hopout.warn('Detected Gmsh package uses an outdated CGNS (v3.4). Functionality may be limited.')
+            warning = hopout.warn('Detected Gmsh package misses serendipity fix. Functionality may be limited.')
             print(warning)
             return None
 

@@ -254,5 +254,9 @@ ignore_names = [
     "dir_to_nodes",
     ]
 # Exclude unit tests
-exclude = ["check_unittest.py"]
+exclude = [
+    "check_unittest.py",
+    ".gmsh/build_manylinux",
+    ".gmsh/build_macos",
+    ]
 sort_by_size = true
