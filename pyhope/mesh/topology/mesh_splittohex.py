@@ -29,7 +29,7 @@ from __future__ import annotations
 import gc
 from collections import defaultdict
 from functools import cache
-from typing import Final, cast
+from typing import Final
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -88,7 +88,7 @@ def MeshSplitToHex(mesh: meshio.Mesh) -> meshio.Mesh:
     # Copy original points
     # points    = mesh.points.copy()
     points    = mesh.points
-    pointl    = cast(list, mesh.points.tolist())
+    pointl    = mesh.points.tolist()
     elems_old = mesh.cells.copy()
 
     # Sanity check

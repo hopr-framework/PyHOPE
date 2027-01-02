@@ -26,7 +26,7 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 import gc
-from typing import Final, Optional, cast, final
+from typing import Final, Optional, final
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -188,7 +188,7 @@ def SortMeshBySFC() -> None:
             elem_disc      = Coords2Int(elem_bary, spacing, xmin)
 
             hc        = HilbertCurve(p=nbits, n=3, n_procs=np_mtp)
-            distances = cast(npt.ArrayLike, hc.distances_from_points(elem_disc))
+            distances = hc.distances_from_points(elem_disc)
 
         case MeshSortSFC.hilbert .value | \
              MeshSortSFC.hilbertZ.value | \

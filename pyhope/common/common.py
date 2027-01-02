@@ -219,13 +219,13 @@ def find_indices(seq: Sequence[T] | npt.NDArray[Any], item: T) -> tuple[int, ...
     """ Find all occurrences of a key in a list
     """
     if isinstance(seq, np.ndarray):
-        seq = cast(np.ndarray, seq).tolist()
+        seq = seq.tolist()
 
     start_at = -1
     locs = []
     while True:
         try:
-            loc = cast(list, seq).index(item, start_at+1)
+            loc = seq.index(item, start_at+1)
         except ValueError:  # noqa: PERF203
             break
         else:

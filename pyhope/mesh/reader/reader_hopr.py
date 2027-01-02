@@ -32,7 +32,7 @@ import shutil
 from collections import defaultdict
 # from dataclasses import dataclass, field
 from string import digits
-from typing import Any, cast
+from typing import Any
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -69,7 +69,7 @@ def ReadHOPR(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
 
     # Create or re-use the meshio object
     points   = mesh.points if len(mesh.points.shape)>1 else np.zeros((0, 3), dtype=np.float64)
-    pointl   = cast(list, points.tolist())
+    pointl   = points.tolist()
     cells    = mesh.cells_dict
     cellsets = defaultdict(lambda: defaultdict(list), mesh.cell_sets_dict)
 
@@ -107,7 +107,7 @@ def ReadHOPR(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
             nodeCoords = np.array(f['NodeCoords'])
 
             # Read nGeo
-            nGeo       = int(cast(np.ndarray, f.attrs['Ngeo']).squeeze())
+            nGeo       = int(f.attrs['Ngeo'].squeeze())
 
             # Try reading in periodic vector if it is not provided in file
             if len(mesh_vars.vvs) == 0:
@@ -160,7 +160,7 @@ def ReadHOPR(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
             # Read the elemInfo and sideInfo
             elemInfo   = np.array(f['ElemInfo'])
             sideInfo   = np.array(f['SideInfo'])
-            BCNames    = [s.strip().decode('utf-8') for s in cast(h5py.Dataset, f['BCNames'])]
+            BCNames    = [s.strip().decode('utf-8') for s in f['BCNames']]
 
             # Pre-compute LINTEN mappings for all element types
             # > Cache the mapping here, so we consider the mesh order

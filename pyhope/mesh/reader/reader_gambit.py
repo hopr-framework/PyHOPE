@@ -28,7 +28,7 @@
 import gc
 from collections import defaultdict
 from functools import cache
-from typing import Any, cast
+from typing import Any
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -85,7 +85,7 @@ def ReadGambit(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
 
     # Create an empty meshio object
     points   = mesh.points if len(mesh.points.shape)>1 else np.zeros((0, 3), dtype=np.float64)
-    pointl   = cast(list, points.tolist())
+    pointl   = points.tolist()
     cells    = mesh.cells_dict
     cellsets = defaultdict(lambda: defaultdict(list), mesh.cell_sets_dict)
 

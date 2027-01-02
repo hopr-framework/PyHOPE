@@ -31,7 +31,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Optional, cast, final
+from typing import Optional, final
 from typing_extensions import override
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
@@ -736,9 +736,9 @@ class ReadConfig:
             # Get geometric order and boundary conditions
             with h5py.File(self.input, 'r') as f:
                 # Here we use item for legacy reasons as HOPR stores scalars as arrays with one element
-                NGeo    = cast(int, cast(np.ndarray, f.attrs['Ngeo']).item())
-                BCNames = [s.decode('utf-8').strip() for s in cast(h5py.Dataset, f['BCNames'])[:]]
-                BCType  = cast(h5py.Dataset, f['BCType'])[:]
+                NGeo    = f.attrs['Ngeo'].item()
+                BCNames = [s.decode('utf-8').strip() for s in f['BCNames'][:]]
+                BCType  = f['BCType'][:]
 
             # Write geometric order info to file
             mesh_params.extend((f'NGeo = {NGeo}', f'MeshIsAlreadyCurved = {"T" if NGeo > 1 else "F"}'))

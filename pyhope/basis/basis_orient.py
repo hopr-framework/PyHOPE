@@ -28,7 +28,7 @@
 from __future__ import annotations
 import gc
 import re
-from typing import Final, Optional, cast
+from typing import Final, Optional
 from collections.abc import Iterable
 from operator import itemgetter
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -77,7 +77,7 @@ def check_orientation(elem       : ELEM,
                ((f, None) for f in faces(elemType))
 
     for face, SideID in sideIter:
-        idx     = cast(np.ndarray, elem.nodes)[face_to_nodes(face, elemType, nGeo)]
+        idx     = elem.nodes[face_to_nodes(face, elemType, nGeo)]
         fpoints = points[idx]
 
         # Calculate high-order surface normal vector via Gauss integration
@@ -178,7 +178,7 @@ def CheckOrient() -> None:
                            for result       in elem_results)  # noqa: E272
 
     if len(results):
-        for result in cast(tuple[tuple], results):
+        for result in results:
             _, elemID, face, sideID = result
             hopout.info('')
             print(hopout.warn(f'Side is oriented inwards! Element {elemID + 1}, Face {face}, Side {sideID + 1}'))

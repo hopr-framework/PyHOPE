@@ -30,7 +30,7 @@ import bisect
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Optional
-from typing import cast, final
+from typing import final
 from functools import cache, lru_cache
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
@@ -246,29 +246,29 @@ class RedBlackTree:
                     z.parent.color = BLACK
                     y.color        = BLACK
                     z.parent.parent.color = RED
-                    z = cast(_RBTreeNode, z.parent.parent)
+                    z = z.parent.parent
                 else:
                     if z == z.parent.right:
                         z = z.parent
                         self._left_rotate(z)
                     z.parent.color = BLACK
-                    z.parent.parent.color = RED                             # ty: ignore[missing-union-attribute]
-                    self._right_rotate(cast(_RBTreeNode, z.parent.parent))  # ty: ignore[missing-union-attribute]
+                    z.parent.parent.color = RED          # ty: ignore[missing-union-attribute]
+                    self._right_rotate(z.parent.parent)  # ty: ignore[missing-union-attribute]
 
             else:
-                y = z.parent.parent.left                                    # ty: ignore[missing-union-attribute]
+                y = z.parent.parent.left                 # ty: ignore[missing-union-attribute]
                 if y is not None and y.color == RED:
                     z.parent.color = BLACK
                     y.color        = BLACK
                     z.parent.parent.color = RED
-                    z = cast(_RBTreeNode, z.parent.parent)
+                    z = z.parent.parent
                 else:
                     if z == z.parent.left:
                         z = z.parent
                         self._right_rotate(z)
                     z.parent.color = BLACK
-                    z.parent.parent.color = RED                             # ty: ignore[missing-union-attribute]
-                    self._left_rotate(cast(_RBTreeNode, z.parent.parent))   # ty: ignore[missing-union-attribute]
+                    z.parent.parent.color = RED          # ty: ignore[missing-union-attribute]
+                    self._left_rotate(z.parent.parent)   # ty: ignore[missing-union-attribute]
         self._root.color = BLACK
 
     @lru_cache(maxsize=4096)  # noqa: B019

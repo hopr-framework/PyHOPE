@@ -29,7 +29,6 @@ import gc
 from collections import defaultdict
 from functools import cache
 from string import digits
-from typing import cast
 from typing import Final
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
@@ -99,7 +98,7 @@ def MeshExtrude(mesh: meshio.Mesh) -> meshio.Mesh:
 
     # Copy original points
     points    = mesh.points
-    pointl    = cast(list, points.tolist())
+    pointl    = points.tolist()
     elems_old = mesh.cells.copy()
     cell_sets = getattr(mesh, 'cell_sets', {})
 
@@ -203,7 +202,7 @@ def MeshExtrude(mesh: meshio.Mesh) -> meshio.Mesh:
                 nodes = mesh.cells[blockID].data[face][:nCorners]
                 csets_old.setdefault(frozenset(nodes), []).append(cname)
 
-    nTotalElems = sum(cdata.shape[0] for _, zdata in meshcells for cdata in cast(dict, zdata).values())
+    nTotalElems = sum(cdata.shape[0] for _, zdata in meshcells for cdata in zdata.values())
     bar = ProgressBar(value=nTotalElems, title='│             Processing Elements', length=33, threshold=1000)
 
     # Build an inverted index to map each node to all face keys (from csets_old) that contain it
@@ -224,12 +223,12 @@ def MeshExtrude(mesh: meshio.Mesh) -> meshio.Mesh:
 
         # Iterate over all cell types in this BC
         for iType in range(len(mdict)):
-            mtype, mcell = list(cast(dict, mdict).keys())[iType], list(cast(dict, mdict).values())[iType]
+            mtype, mcell = list(mdict.keys())[iType], list(mdict.values())[iType]
             cdata = mesh.get_cells_type(mtype)[mcell]
 
             # Set up the extrusion function
             extrude, faces = elemExtruder.get(mtype[:4], (None, None))
-            elemNum = ho_key + (8 if cast(str, mtype).startswith('quad') else 6)
+            elemNum = ho_key + (8 if mtype.startswith('quad') else 6)
             faceMap = faceMaper.get(elemNum)
 
             # Consistency checks

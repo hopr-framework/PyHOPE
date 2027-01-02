@@ -27,7 +27,6 @@
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
 from typing import Final
-from typing import cast
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -114,8 +113,8 @@ def RebuildMortarGeometry() -> None:
 
         # Correct for periodic sides
         bcID     = side.bcid
-        if bcID is not None and cast(npt.NDArray, bcs[bcID].type)[0] == 1:
-            iVV    = cast(npt.NDArray, bcs[bcID].type)[3]
+        if bcID is not None and bcs[bcID].type[0] == 1:
+            iVV    = bcs[bcID].type[3]
             VV     = vvs[np.abs(iVV)-1]['Dir'] * np.sign(iVV)
             # Shift the center in periodic direction
             xGeo  += VV

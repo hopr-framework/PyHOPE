@@ -65,7 +65,6 @@ def FEMConnect() -> None:
     import pyhope.output.output as hopout
     from pyhope.readintools.readintools import CountOption, GetLogical
     from pyhope.mesh.mesh_common import edges, edge_to_corner
-    from pyhope.mesh.mesh_vars import ELEM
     # ------------------------------------------------------
 
     if CountOption('doFEMConnect') == 0:
@@ -79,7 +78,7 @@ def FEMConnect() -> None:
         hopout.separator()
         return None
 
-    elems     = cast(list[ELEM], mesh_vars.elems)
+    elems     = mesh_vars.elems
     periNodes = mesh_vars.periNodes
 
     # Build a graph of all periodic connections across all BCs
@@ -115,7 +114,7 @@ def FEMConnect() -> None:
         nodeGroup[canonical_rep] = component
 
     # Build mapping of each node -> set of element indices that include that node
-    nodesPerElem = [cast(np.ndarray, elem.nodes)[:cast(int, elem.type) % 10] for elem in elems]
+    nodesPerElem = [elem.nodes[:elem.type % 10] for elem in elems]
     elemSizes    = np.array([len(ns) for ns in nodesPerElem], dtype=io_vars.outputbytes)
 
     elemIDs      = np.repeat(np.arange(len(elems), dtype=io_vars.outputbytes), elemSizes)
@@ -190,7 +189,7 @@ def FEMConnect() -> None:
     edgesRaw  = []
     for elemID, elem in enumerate(elems):
         elemType  = elem.type
-        elemNodes = cast(np.ndarray, elem.nodes)[:cast(int, elemType) % 10]
+        elemNodes = elem.nodes[:elemType % 10]
         for edge in edges(elemType):
             # Get the local corner indices for the current edge
             corners = edge_to_corner(edge, elemType)
@@ -288,7 +287,7 @@ def FEMConnect() -> None:
 
     # Build the vertex connectivity
     for elem in elems:
-        elemNodes = cast(np.ndarray, elem.nodes)[:cast(int, elem.type) % 10]
+        elemNodes = elem.nodes[:elem.type % 10]
         vertexInfo: dict[int, tuple[int, tuple[int, ...]]] = {}
         for locNode in range(len(elemNodes)):
             # Determine canonical vertex id
@@ -327,10 +326,9 @@ def getFEMInfo() -> tuple[npt.NDArray,  # FEMElemInfo
     # Local imports ----------------------------------------
     import pyhope.io.io_vars as io_vars
     import pyhope.mesh.mesh_vars as mesh_vars
-    from pyhope.mesh.mesh_vars import ELEM
     # ------------------------------------------------------
 
-    elems  = cast(list[ELEM], mesh_vars.elems)
+    elems  = mesh_vars.elems
 
     # Check if elements contain FEM connectivity
     if not hasattr(elems[0], 'vertexInfo') or elems[0].vertexInfo is None:
@@ -339,7 +337,7 @@ def getFEMInfo() -> tuple[npt.NDArray,  # FEMElemInfo
     # Vertex connectivity info ---------------------------------------------------
     # > Build flat arrays of all vertex occurrences
     # > > Same order as the elements
-    nOccVertex = sum(len(cast(dict, elem.vertexInfo)) for elem in elems)
+    nOccVertex = sum(len(elem.vertexInfo) for elem in elems)
     occVertID  = np.empty(nOccVertex, dtype=io_vars.outputbytes)   # FEMVertexID      per occurrence
     occElemID  = np.empty(nOccVertex, dtype=io_vars.outputbytes)   # Element index    per occurrence
     occLocNode = np.empty(nOccVertex, dtype=io_vars.outputbytes)   # Local node index per occurrence
@@ -414,7 +412,7 @@ def getFEMInfo() -> tuple[npt.NDArray,  # FEMElemInfo
     # Edge   connectivity info ---------------------------------------------------
     # > Build flat arrays of all raw edge occurrences
     # > > Same order as the elements
-    nOccEdge      = sum(len(cast(dict, elem.edgeInfo)) for elem in elems)
+    nOccEdge      = sum(len(elem.edgeInfo) for elem in elems)
     occEdgeID     = np.empty(nOccEdge, dtype=io_vars.outputbytes)   # FEMEdgeID        per occurrence
     occElemID     = np.empty(nOccEdge, dtype=io_vars.outputbytes)   # Element index    per occurrence
     occLocEdge    = np.empty(nOccEdge, dtype=io_vars.outputbytes)   # Local edge index per occurrence
@@ -449,7 +447,7 @@ def getFEMInfo() -> tuple[npt.NDArray,  # FEMElemInfo
     occGlobalIdx = 0  # Global index in occList
 
     for elemID, elem in enumerate(elems):
-        edgeInfo = cast(dict, elem.edgeInfo)
+        edgeInfo = elem.edgeInfo
         for _ in range(len(edgeInfo)):
             eid      = int(occEdgeID[ occGlobalIdx])
             # curElem  = int(occElemID[ occGlobalIdx])

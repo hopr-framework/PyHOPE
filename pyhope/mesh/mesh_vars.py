@@ -27,7 +27,7 @@
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum, unique
 from functools import cache
 from typing import Final, Optional, final
@@ -53,13 +53,13 @@ mode     : int                                    # Mesh generation mode (1 - In
 mesh     : meshio.Mesh                            # MeshIO object holding the mesh
 nGeo     : int                                    # Order of spline-reconstruction for curved surfaces
 
-bcs      : list[Optional[BC]]                     # [list of dict] - Boundary conditions
+bcs      : list[BC]                               # [list of dict] - Boundary conditions
 vvs      : list                                   # [list of dict] - Periodic vectors
 
 nZones   : int       = 1                          # Number of zones
 elemTypes: list[int] = []                         # Element types per zone
-elems    : list[Optional[ELEM]]                   # [list of list] - Element nodes
-sides    : list[Optional[SIDE]]                   # [list of list] - Side    nodes
+elems    : list[ELEM]                             # [list of list] - Element nodes
+sides    : list[SIDE]                             # [list of list] - Side    nodes
 
 # Periodic nodes
 periNodes: dict                                   # Mapping from the periodic nodes to the master nodes
@@ -119,56 +119,10 @@ class CGNS:
 
 @dataclass(init=True, repr=False, eq=False, slots=True)
 class SIDE:
-    # Explicitly declare data members
-    # __slots__ = ('elemID', 'sideID', 'locSide', 'face', 'corners', 'sideType',
-    #              # Sorting
-    #              'globalSideID',
-    #              # Connection
-    #              'MS', 'connection', 'flip', 'nbLocSide',
-    #              # Boundary Conditions
-    #              'bcid',
-    #              # Mortar
-    #              'locMortar')
-
-    # def __init__(self,
-    #              elemID      : Optional[int] = None,
-    #              sideID      : Optional[int] = None,
-    #              locSide     : Optional[int] = None,
-    #              face        : Optional[str] = None,
-    #              corners     : Optional[npt.NDArray] = None,
-    #              sideType    : Optional[int] = None,
-    #              # Sorting
-    #              globalSideID: Optional[int] = None,
-    #              # Connection
-    #              MS          : Optional[int] = None,
-    #              connection  : Optional[int] = None,
-    #              flip        : Optional[int] = None,
-    #              nbLocSide   : Optional[int] = None,
-    #              # Boundary Conditions
-    #              bcid        : Optional[int] = None,
-    #              # Mortar
-    #              locMortar   : Optional[int] = None,
-    #             ):
-    #     self.elemID      : Optional[int] = elemID
-    #     self.sideID      : Optional[int] = sideID
-    #     self.locSide     : Optional[int] = locSide
-    #     self.face        : Optional[str] = face
-    #     self.corners     : Optional[npt.NDArray] = corners
-    #     self.sideType    : Optional[int] = sideType
-    #     # Sorting
-    #     self.globalSideID: Optional[int] = globalSideID
-    #     # Connection
-    #     self.MS          : Optional[int] = MS
-    #     self.connection  : Optional[int] = connection
-    #     self.flip        : Optional[int] = flip
-    #     self.nbLocSide   : Optional[int] = nbLocSide
-    #     # Boundary Conditions
-    #     self.bcid        : Optional[int] = bcid
-    #     # Mortar
-    #     self.locMortar   : Optional[int] = locMortar
-    elemID      : Optional[int] = None
-    sideID      : Optional[int] = None
-    locSide     : Optional[int] = None
+    # INFO: This is only valid since we immediately fill it with values
+    elemID      : int = None          # ty: ignore[invalid-assignment]
+    sideID      : int = None          # ty: ignore[invalid-assignment]
+    locSide     : int = None          # ty: ignore[invalid-assignment]
     face        : Optional[str] = None
     corners     : Optional[npt.NDArray] = None
     sideType    : Optional[int] = None
@@ -200,24 +154,12 @@ class SIDE:
 
 @dataclass(init=True, repr=False, eq=False, slots=True)
 class ELEM:
-    # Explicitly declare data members
-    # __slots__ = ('type', 'elemID', 'sides', 'nodes')
-
-    # def __init__(self,
-    #              type        : Optional[int]  = None,
-    #              elemID      : Optional[int]  = None,
-    #              sides       : Optional[list] = None,
-    #              nodes       : Optional[list] = None,
-    #             ):
-    #     self.type        : Optional[int]  = type
-    #     self.elemID      : Optional[int]  = elemID
-    #     self.sides       : Optional[list] = sides
-    #     self.nodes       : Optional[list] = nodes
-    type        : Optional[int]  = None
+    # INFO: This is only valid since we immediately fill it with values
+    type        : int = None          # ty: ignore[invalid-assignment]
     zone        : Optional[int]  = None
-    elemID      : Optional[int]  = None
+    elemID      : int = None          # ty: ignore[invalid-assignment]
     sides       : Optional[list | npt.NDArray] = None
-    nodes       : Optional[       npt.NDArray] = None
+    nodes       : npt.NDArray = None  # ty: ignore[invalid-assignment]
     # Sorting
     elemIJK     : Optional[npt.NDArray] = None
     # Jacobian
@@ -252,22 +194,10 @@ class ELEM:
 
 @dataclass(init=True, repr=False, eq=False, slots=True)
 class BC:
-    # Explicitly declare data members
-    # __slots__ = ('name', 'bcid', 'type', 'dir')
-
-    # def __init__(self,
-    #              name        : Optional[str]  = None,
-    #              bcid        : Optional[int]  = None,
-    #              type        : Optional[list] = None,
-    #              dir         : Optional[list] = None,
-    #              ):
-    #     self.name        : Optional[str]  = name
-    #     self.bcid        : Optional[int]  = bcid
-    #     self.type        : Optional[list] = type
-    #     self.dir         : Optional[list] = dir
-    name        : Optional[str]         = None
-    bcid        : Optional[int]         = None
-    type        : Optional[npt.NDArray] = None
+    # INFO: This is only valid since we immediately fill it with values
+    name        : str                   = field(init=False)
+    bcid        : int                   = field(init=False)
+    type        : npt.NDArray           = field(init=False)
     dir         : Optional[list]        = None
 
     # def update(self, **kwargs):

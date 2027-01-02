@@ -318,29 +318,29 @@ def MeshCartesian() -> meshio.Mesh:
         # Format [dim of group, list, name)
         # > Here, we return ALL surfaces on the BC, irrespective of the zone
         surfID  = [s+1 for s in find_indices(bcIndex, iBC+1)]
-        bc[iBC] = gmsh.model.addPhysicalGroup(2, surfID, name=cast(str, bcObj.name))
+        bc[iBC] = gmsh.model.addPhysicalGroup(2, surfID, name=bcObj.name)
 
         # For periodic sides, we need to impose the periodicity constraint
-        if cast(np.ndarray, bcObj.type)[0] == 1:
+        if bcObj.type[0] == 1:
             # > Periodicity transform is provided as a 4x4 affine transformation matrix, given by row
             # > Rotation matrix [columns 0-2], translation vector [column 3], bottom row [0, 0, 0, 1]
 
             # Only define the positive translation
-            if cast(np.ndarray, bcObj.type)[3] > 0:
+            if bcObj.type[3] > 0:
                 pass
-            elif cast(np.ndarray, bcObj.type)[3] == 0:
+            elif bcObj.type[3] == 0:
                 hopout.error(f'BC "{iBC + 1}" has no periodic vector given, exiting...', traceback=True)
             else:
                 continue
 
-            translation = [1., 0., 0., float(vvs[int(cast(np.ndarray, bcObj.type)[3])-1]['Dir'][0]),
-                           0., 1., 0., float(vvs[int(cast(np.ndarray, bcObj.type)[3])-1]['Dir'][1]),
-                           0., 0., 1., float(vvs[int(cast(np.ndarray, bcObj.type)[3])-1]['Dir'][2]),
+            translation = [1., 0., 0., float(vvs[int(bcObj.type[3])-1]['Dir'][0]),
+                           0., 1., 0., float(vvs[int(bcObj.type[3])-1]['Dir'][1]),
+                           0., 0., 1., float(vvs[int(bcObj.type[3])-1]['Dir'][2]),
                            0., 0., 0., 1.]
 
             # Find the opposing side(s)
             # > copy, otherwise we modify bcs
-            nbType     = cast(list, copy.copy(bcObj.type))
+            nbType     = copy.copy(bcObj.type)
             nbType[3] *= -1
             nbBCID     = find_index([s.type if s is not None else None for s in bcs], nbType)
             # nbSurfID can hold multiple surfaces, depending on the number of zones
@@ -350,13 +350,13 @@ def MeshCartesian() -> meshio.Mesh:
             try:
                 gmsh.model.mesh.setPeriodic(2, nbSurfID, surfID, translation)
                 hopout.routine('Generated periodicity constraint with vector {}'.format(
-                    vvs[int(cast(np.ndarray, bcObj.type)[3])-1]['Dir']))
+                    vvs[int(bcObj.type[3])-1]['Dir']))
 
             # If the number of sides do not match, we cannot impose periodicity
             # > Leave it out here and assume we can sort it out in ConnectMesh
             except Exception:
                 print(hopout.warn(' No GMSH periodicity with vector {}'.format(
-                    vvs[int(cast(np.ndarray, bcObj.type)[3])-1]['Dir'])))
+                    vvs[int(bcObj.type[3])-1]['Dir'])))
                 continue
 
     if len(vvs) > 0:
