@@ -25,7 +25,6 @@
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
-import gc
 from collections import defaultdict
 from functools import cache
 from typing import Any
@@ -37,6 +36,7 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 import pyhope.mesh.mesh_vars as mesh_vars
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
@@ -67,6 +67,7 @@ def gambit_faces(elemType: int | str) -> tuple[str, ...]:
     return faces_map[elemType % 10]
 
 
+@withoutGC()
 def ReadGambit(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
     # Local imports ----------------------------------------
     import pyhope.output.output as hopout
@@ -79,9 +80,6 @@ def ReadGambit(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
     # ------------------------------------------------------
 
     hopout.sep()
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     # Create an empty meshio object
     points   = mesh.points if len(mesh.points.shape)>1 else np.zeros((0, 3), dtype=np.float64)
@@ -352,11 +350,6 @@ def ReadGambit(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
                 entry[type_idx] = BCIndices
 
     # > CS3: We create the final meshio.Mesh object with cell_sets
-    mesh   = meshio.Mesh(points    = points,     # noqa: E251
+    return meshio.Mesh(points    = points,     # noqa: E251
                          cells     = cells,      # noqa: E251
                          cell_sets = cell_sets)  # noqa: E251
-
-    # Run garbage collector to release memory
-    gc.enable()
-
-    return mesh

@@ -25,7 +25,6 @@
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
-import gc
 from typing import Final, Optional, final
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
@@ -38,6 +37,7 @@ import numpy.typing as npt
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 # from pyhope.common.common_numba import jit, types
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
@@ -442,6 +442,7 @@ def SortMeshByLEX() -> None:  # pragma: no cover
     bar.close()
 
 
+@withoutGC()
 def SortMesh() -> None:
     # Local imports ----------------------------------------
     import pyhope.output.output as hopout
@@ -460,9 +461,6 @@ def SortMesh() -> None:
 
     meshsort = GetIntFromStr('MeshSorting', default=default)
 
-    # Temporally disable the garbage collector
-    gc.disable()
-
     # Sort the mesh
     match meshsort:
         case MeshSort.NONE.value:
@@ -476,6 +474,3 @@ def SortMesh() -> None:
             SortMeshByLEX()
         case MeshSort.Snake.value:
             SortMeshBySnake()
-
-    # Run garbage collector to release memory
-    gc.enable()

@@ -25,7 +25,6 @@
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
-import gc
 import itertools
 import os
 import shutil
@@ -43,12 +42,14 @@ from alive_progress import alive_bar
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
 # ----------------------------------------------------------------------------------------------------------------------------------
 # ==================================================================================================================================
 
 
+@withoutGC()
 def ReadHOPR(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
     # Standard libraries -----------------------------------
     import tempfile
@@ -63,9 +64,6 @@ def ReadHOPR(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
     # ------------------------------------------------------
 
     hopout.sep()
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     # Create or re-use the meshio object
     points   = mesh.points if len(mesh.points.shape)>1 else np.zeros((0, 3), dtype=np.float64)
@@ -328,11 +326,6 @@ def ReadHOPR(fnames: list, mesh: meshio.Mesh) -> meshio.Mesh:
                 entry[type_idx] = BCIndices
 
     # > CS3: We create the final meshio.Mesh object with cell_sets
-    mesh   = meshio.Mesh(points    = points,     # noqa: E251
+    return meshio.Mesh(points    = points,     # noqa: E251
                          cells     = cells,      # noqa: E251
                          cell_sets = cell_sets)  # noqa: E251
-
-    # Run garbage collector to release memory
-    gc.enable()
-
-    return mesh

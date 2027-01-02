@@ -27,7 +27,6 @@
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
 # import copy
-import gc
 import sys
 from collections import defaultdict
 from itertools import chain
@@ -47,6 +46,7 @@ if typing.TYPE_CHECKING:
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 import pyhope.output.output as hopout
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
@@ -297,6 +297,7 @@ def periodic_update(pairs: list[tuple[npt.NDArray, npt.NDArray, npt.NDArray]]) -
 #     return side, hash(sorted_bytes)
 
 
+@withoutGC()
 def ConnectMesh() -> None:
     # Local imports ----------------------------------------
     import pyhope.io.io_vars as io_vars
@@ -323,9 +324,6 @@ def ConnectMesh() -> None:
     mesh_vars.doMortarRebuild   = GetIntFromStr('doMortarRebuild')
     doPeriodicCorrect = mesh_vars.doPeriodicCorrect
     doMortars         = mesh_vars.doMortars
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     mesh    = mesh_vars.mesh
     elems   = mesh_vars.elems
@@ -631,9 +629,6 @@ def ConnectMesh() -> None:
 
     # Clean-up
     del sides_conn, sides_bc, sides_periodic, sides_mortar_big, sides_mortar_small
-
-    # Run garbage collector to release memory
-    gc.enable()
 
     # hopout.sep()
     # hopout.info('CONNECT MESH DONE!')

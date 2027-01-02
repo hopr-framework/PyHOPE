@@ -25,7 +25,6 @@
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
-import gc
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -34,6 +33,7 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -41,6 +41,7 @@ import numpy as np
 # ==================================================================================================================================
 
 
+@withoutGC()
 def convertSerendipityToFullLagrange(mesh: meshio.Mesh) -> meshio.Mesh:
     """ Some GMSH files contain incomplete elements, fix them here
     """
@@ -57,9 +58,6 @@ def convertSerendipityToFullLagrange(mesh: meshio.Mesh) -> meshio.Mesh:
         return mesh
 
     hopout.routine('Converting serendipity to full langrange mesh')
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     # Copy original points
     points    = mesh.points.copy()
@@ -244,14 +242,9 @@ def convertSerendipityToFullLagrange(mesh: meshio.Mesh) -> meshio.Mesh:
 
     # At this point, the mesh does not contain boundary conditions / cell sets
     # > We add them in the BCCGNS function
-    mesh   = meshio.Mesh(points = points,     # noqa: E251
+    return meshio.Mesh(points = points,     # noqa: E251
                          cells  = elems_new)  # noqa: E251
 
     # hopout.sep()
     # hopout.info('CONVERTING SERENDIPITY TO FULL LANGRANGE MESH DONE!')
     # hopout.sep()
-
-    # Run garbage collector to release memory
-    gc.enable()
-
-    return mesh

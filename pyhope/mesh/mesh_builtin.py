@@ -26,7 +26,6 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 import copy
-import gc
 import math
 import resource
 from typing import cast
@@ -38,12 +37,14 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
 # ----------------------------------------------------------------------------------------------------------------------------------
 # ==================================================================================================================================
 
 
+@withoutGC()
 def MeshCartesian() -> meshio.Mesh:
     # Third-party libraries --------------------------------
     from pyhope.gmsh.gmsh import gmsh
@@ -113,9 +114,6 @@ def MeshCartesian() -> meshio.Mesh:
 
     offsetp   = 0
     offsets   = 0
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     # GMSH only supports mesh elements within a single model
     # > https://gitlab.onelab.info/gmsh/gmsh/-/issues/2836
@@ -406,9 +404,6 @@ def MeshCartesian() -> meshio.Mesh:
 
     # Finally done with GMSH, finalize
     gmsh.finalize()
-
-    # Run garbage collector to release memory
-    gc.enable()
 
     # Store the element types
     mesh_vars.nZones    = nZones

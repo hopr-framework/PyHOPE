@@ -25,7 +25,6 @@
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
-import gc
 from collections import defaultdict
 from functools import cache
 from string import digits
@@ -39,6 +38,7 @@ import numpy.typing as npt
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 import pyhope.mesh.mesh_vars as mesh_vars
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
@@ -48,6 +48,7 @@ elemTypeClass = mesh_vars.ELEMTYPE()
 # ==================================================================================================================================
 
 
+@withoutGC()
 def MeshExtrude(mesh: meshio.Mesh) -> meshio.Mesh:
     # Local imports ----------------------------------------
     import pyhope.mesh.mesh_vars as mesh_vars
@@ -89,9 +90,6 @@ def MeshExtrude(mesh: meshio.Mesh) -> meshio.Mesh:
     # Continue with extrusion
     hopout.sep()
     hopout.routine(f'  Template: {extrTemplate}')
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     # Setup the extrusion
     extrShifts = LoadTemplate(extrTemplate.strip().lower(), __file__, 'Extrusion').ExtrudeTemplate()
@@ -386,9 +384,6 @@ def MeshExtrude(mesh: meshio.Mesh) -> meshio.Mesh:
             results = check_orientation(elem, VdmEqToGP, DGP, weights)
             if results and any(not res[0] for res in results):
                 hopout.error('Extruded element has inward pointing normal vector. Wrong extrusion direction?')
-
-    # Run garbage collector to release memory
-    gc.enable()
 
     hopout.sep()
     return mesh

@@ -26,7 +26,6 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
-import gc
 from collections import defaultdict
 from typing import Final
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -46,6 +45,7 @@ if typing.TYPE_CHECKING or NUMBA_AVAILABLE:
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 from pyhope.common.common_numba import jit, types
 # ==================================================================================================================================
 
@@ -156,6 +156,7 @@ def _findPointsTol(points: npt.NDArray, tol: float, method: str = 'union_find') 
     return repLabel[labels]
 
 
+@withoutGC()
 def EliminateDuplicates() -> None:
     # Local imports ----------------------------------------
     import pyhope.mesh.mesh_vars as mesh_vars
@@ -165,9 +166,6 @@ def EliminateDuplicates() -> None:
     # ------------------------------------------------------
 
     hopout.routine('Removing duplicate points')
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     bcs:   Final[list]  = mesh_vars.bcs
     vvs:   Final[list]  = mesh_vars.vvs
@@ -317,6 +315,3 @@ def EliminateDuplicates() -> None:
     mesh_vars.periNodes = periNodes
 
     del inverseIndices
-
-    # Run garbage collector to release memory
-    gc.enable()

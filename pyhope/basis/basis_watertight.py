@@ -26,7 +26,6 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
-import gc
 import re
 from typing import Final, Optional
 from collections.abc import Callable, Iterable
@@ -46,6 +45,7 @@ if typing.TYPE_CHECKING or NUMBA_AVAILABLE:
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 import pyhope.mesh.mesh_vars as mesh_vars
 from pyhope.common.common_numba import jit, types
 from pyhope.basis.basis_basis import change_basis_2D
@@ -253,6 +253,7 @@ def process_chunk(chunk: tuple) -> list:
     return chunk_results
 
 
+@withoutGC()
 def CheckWatertight() -> None:
     """ Check if the mesh is watertight
     """
@@ -275,9 +276,6 @@ def CheckWatertight() -> None:
     checkWatertightness = GetLogical('CheckWatertightness')
     if not checkWatertightness:
         return None
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     nGeo:      Final[int] = mesh_vars.nGeo
 
@@ -384,6 +382,3 @@ def CheckWatertight() -> None:
             DebugIO(errSides=list(map(itemgetter(1), results)))
 
         hopout.error(f'Watertightness check failed for {len(results)} / {nconn} connections!')
-
-    # Run garbage collector to release memory
-    gc.enable()

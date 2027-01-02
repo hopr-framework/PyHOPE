@@ -41,6 +41,7 @@ if typing.TYPE_CHECKING:
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -56,6 +57,7 @@ if typing.TYPE_CHECKING:
 #     return int(math.copysign(x, y))
 
 
+@withoutGC()
 def FEMConnect() -> None:
     """ Generate connectivity information for edges and vertices
     """
@@ -307,6 +309,7 @@ def FEMConnect() -> None:
         elems[elemID].edgeInfo[locEdge] = (locEdge, FEMEdgeMapping[edgeKey], edgePair, edgeNodes)
 
 
+@withoutGC()
 def getFEMInfo() -> tuple[npt.NDArray,  # FEMElemInfo
                           int,          # nVertices
                           npt.NDArray,  # VertexInfo

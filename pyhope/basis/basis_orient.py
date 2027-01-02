@@ -26,7 +26,6 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
-import gc
 import re
 from typing import Final, Optional
 from collections.abc import Iterable
@@ -46,6 +45,7 @@ if typing.TYPE_CHECKING or NUMBA_AVAILABLE:
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 import pyhope.mesh.mesh_vars as mesh_vars
 from pyhope.basis.basis_watertight import eval_nsurf
 from pyhope.mesh.mesh_common import face_to_nodes, faces
@@ -120,6 +120,7 @@ def process_chunk(chunk: tuple) -> list:
     return chunk_results
 
 
+@withoutGC()
 def CheckOrient() -> None:
     """ Check if element surface normals point outwards
     """
@@ -143,9 +144,6 @@ def CheckOrient() -> None:
     checkSurfaceNormals = GetLogical('CheckSurfaceNormals')
     if not checkSurfaceNormals:
         return None
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     nGeo:  Final[int]  = mesh_vars.nGeo
     elems: Final[list] = mesh_vars.elems
@@ -193,6 +191,3 @@ def CheckOrient() -> None:
     if any(e.type % 10 != 8 for e in elems):
         elemTypes = list({e.type for e in elems if e.type % 10 != 8})
         print(hopout.warn('Ignored element type: {}'.format([re.sub(r"\d+$", "", mesh_vars.ELEMTYPE.inam[e][0]) for e in elemTypes])))  # ruff: ignore[line-too-long]
-
-    # Run garbage collector to release memory
-    gc.enable()
