@@ -26,7 +26,7 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
-# import gc
+import gc
 import time
 # from sortedcontainers import SortedDict
 from collections import defaultdict
@@ -119,19 +119,18 @@ def temporary_assign(obj: Any, attr: Any, value: Any) -> GeneratorType:  # noqa:
             setattr(obj, attr, orig)
 
 
-# @contextmanager
-# def pause_gc(collect: bool = False) -> GeneratorType:
-#     """ Temporally pause the cyclic garbace collector
-#     """
-#     wasEnabled = gc.isenabled()
-#     gc.disable()
-#     try:
-#         yield
-#     finally:
-#         if wasEnabled:
-#             if collect:
-#                 gc.collect()
-#             gc.enable()
+@contextmanager
+def withoutGC() -> GeneratorType:
+    """ Pause the cyclic garbage collector, restoring its previous state afterwards
+        > Safe to nest and also restores on early returns and exceptions
+    """
+    wasEnabled = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if wasEnabled:
+            gc.enable()
 
 
 class IndexedLists:

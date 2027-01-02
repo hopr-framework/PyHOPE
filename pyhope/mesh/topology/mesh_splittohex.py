@@ -26,7 +26,6 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
-import gc
 from collections import defaultdict
 from functools import cache
 from typing import Final
@@ -44,12 +43,14 @@ if typing.TYPE_CHECKING:
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
 # ----------------------------------------------------------------------------------------------------------------------------------
 # ==================================================================================================================================
 
 
+@withoutGC()
 def MeshSplitToHex(mesh: meshio.Mesh) -> meshio.Mesh:
     """ Split simplex elements into hexahedral elements
 
@@ -71,9 +72,6 @@ def MeshSplitToHex(mesh: meshio.Mesh) -> meshio.Mesh:
     hopout.separator()
     hopout.info('SPLITTING ELEMENTS TO HEXAHEDRA...')
     hopout.sep()
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     splitToHex = (GetLogical('doSplitToHex') if CountOption('doSplitToHex') > 0 else False) or \
                  (GetLogical(  'SplitToHex') if CountOption(  'SplitToHex') > 0 else False)

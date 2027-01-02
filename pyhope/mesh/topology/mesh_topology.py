@@ -26,7 +26,6 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
-import gc
 from collections import defaultdict
 from collections.abc import Callable
 from functools import cache
@@ -45,6 +44,7 @@ if typing.TYPE_CHECKING:
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -55,6 +55,7 @@ meshio._mesh.topological_dimension.update({'wedge15'   : 3,
 # ==================================================================================================================================
 
 
+@withoutGC()
 def MeshChangeElemType(mesh: meshio.Mesh) -> meshio.Mesh:
     # Local imports ----------------------------------------
     import pyhope.mesh.mesh_vars as mesh_vars
@@ -83,9 +84,6 @@ def MeshChangeElemType(mesh: meshio.Mesh) -> meshio.Mesh:
         hopout.error(f'nGeo = {nGeo} not supported for element splitting')
 
     hopout.info('Converting hexahedral elements to simplex elements')
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     # Instantiate ELEMTYPE
     elemTypeInam = ELEMTYPE().inam
@@ -299,9 +297,6 @@ def MeshChangeElemType(mesh: meshio.Mesh) -> meshio.Mesh:
     mesh   = meshio.Mesh(points    = points,     # noqa: E251
                          cells     = elems_new,  # noqa: E251
                          cell_sets = csets_new)  # noqa: E251
-
-    # Run garbage collector to release memory
-    gc.enable()
 
     hopout.sep()
     return mesh

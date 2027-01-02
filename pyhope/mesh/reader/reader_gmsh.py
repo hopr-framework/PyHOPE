@@ -26,7 +26,6 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
-import gc
 import itertools
 import os
 import re
@@ -51,6 +50,7 @@ if typing.TYPE_CHECKING:
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local definitions
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -94,6 +94,7 @@ def compatibleGMSH(file: str) -> bool:
     return ext in exts
 
 
+@withoutGC()
 def ReadGMSH(fnames: list) -> meshio.Mesh:
     # Third-party libraries --------------------------------
     from pyhope.gmsh.gmsh import gmsh
@@ -110,9 +111,6 @@ def ReadGMSH(fnames: list) -> meshio.Mesh:
 
     # Setup stacksize
     resource.setrlimit(resource.RLIMIT_STACK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     hopout.sep()
     gmsh.initialize()
@@ -272,12 +270,10 @@ def ReadGMSH(fnames: list) -> meshio.Mesh:
     # Convert BC names to lower case
     mesh.cell_sets = {k.lower(): v for k, v in mesh.cell_sets.items()}
 
-    # Run garbage collector to release memory
-    gc.enable()
-
     return mesh
 
 
+@withoutGC()
 def BCCGNS(mesh: meshio.Mesh, fnames: list) -> meshio.Mesh:
     """ Some CGNS files setup their boundary conditions in a different way than gmsh expects
         > Add them here manually to the meshIO object
@@ -292,9 +288,6 @@ def BCCGNS(mesh: meshio.Mesh, fnames: list) -> meshio.Mesh:
 
     hopout.routine('Applying boundary conditions')
     # hopout.sep()
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     points  = mesh.points
     cells   = mesh.cells
@@ -407,8 +400,6 @@ def BCCGNS(mesh: meshio.Mesh, fnames: list) -> meshio.Mesh:
                             # raise ValueError('Unsupported number of dimensions')
                             hopout.error('Unsupported number of dimensions')
 
-    # Run garbage collector to release memory
-    gc.enable()
     hopout.sep()
 
     return mesh

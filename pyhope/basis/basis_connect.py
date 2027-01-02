@@ -26,7 +26,6 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 from __future__ import annotations
-import gc
 import re
 from typing import Final, Optional
 from collections.abc import Iterable
@@ -45,6 +44,7 @@ if typing.TYPE_CHECKING:
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Local imports
 # ----------------------------------------------------------------------------------------------------------------------------------
+from pyhope.common.common_tools import withoutGC
 import pyhope.mesh.mesh_vars as mesh_vars
 from pyhope.mesh.mesh_common import sidetovol2
 from pyhope.mesh.mesh_common import face_to_nodes
@@ -139,6 +139,7 @@ def process_chunk(chunk: tuple) -> list:
     return chunk_results
 
 
+@withoutGC()
 def CheckConnect() -> None:
     """ Check if the mesh is correctly connected
     """
@@ -159,9 +160,6 @@ def CheckConnect() -> None:
     checkConnectivity  = GetLogical('CheckConnectivity')
     if not checkConnectivity:
         return None
-
-    # Temporally disable the garbage collector
-    gc.disable()
 
     # Check all sides
     elems:     Final[list] = mesh_vars.elems
@@ -247,6 +245,3 @@ def CheckConnect() -> None:
             DebugIO(errSides=list(map(itemgetter(1), results)))
 
         hopout.error(f'Connectivity check failed for {len(results)} / {nconn} connections!')
-
-    # Run garbage collector to release memory
-    gc.enable()
