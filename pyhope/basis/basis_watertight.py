@@ -28,7 +28,7 @@
 from __future__ import annotations
 import gc
 import re
-from typing import Final, Optional, cast
+from typing import Final, Optional
 from collections.abc import Callable, Iterable
 from operator import itemgetter
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -164,7 +164,7 @@ def check_sides(elem     : ELEM,
             # INFO: This should be faster but I could not confirm the speedup in practice
             # nSurf   = eval_nsurf(np.moveaxis( points[  nodes], 2, 0), VdmEqToGP, DGP, weights)
             # nSurf   = eval_nsurf(np.transpose(np.take(points,   nodes, axis=0), axes=(2, 0, 1)), VdmEqToGP, DGP, weights)
-            idx     = cast(np.ndarray, elem.nodes)[face_to_nodes(side.face, elemType, nGeo)]
+            idx     = elem.nodes[face_to_nodes(side.face, elemType, nGeo)]
             nSurf   = eval_nsurf(points[idx].transpose(2, 0, 1), VdmEqToGP, DGP, weights)
 
             # Calculate the L2 norm of the side and take the maximum
@@ -199,7 +199,7 @@ def check_sides(elem     : ELEM,
 
             # INFO: This should be faster but I could not confirm the speedup in practice
             # nSurf   = eval_nsurf(np.moveaxis( points[  nodes], 2, 0), VdmEqToGP, DGP, weights)
-            idx     = cast(np.ndarray, elem.nodes)[face_to_nodes(side.face, elemType, nGeo)]
+            idx     = elem.nodes[face_to_nodes(side.face, elemType, nGeo)]
             nSurf   = eval_nsurf(np.transpose(points[idx]), VdmEqToGP, DGP, weights)
 
             # Calculate the L2 norm of the side and take the maximum
@@ -344,7 +344,7 @@ def CheckWatertight() -> None:
                     continue
                 nconn += 1
 
-        for result in cast(tuple[tuple], results):
+        for result in results:
             # Unpack the results
             side    = sides[result[1]]
             elem    = elems[side.elemID]

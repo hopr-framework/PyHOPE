@@ -380,7 +380,7 @@ def BCCGNS(mesh: meshio.Mesh, fnames: list) -> meshio.Mesh:
                     case 1:
                         if not isinstance(f[key[0]], h5py.Group):
                             hopout.error('Object [Base] is not a group in CGNS file')
-                        base = cast(h5py.Group, f[key[0]])
+                        base = f[key[0]]
                     case _:
                         hopout.error('More than one object [Base] exists in CGNS file')
 
@@ -389,12 +389,12 @@ def BCCGNS(mesh: meshio.Mesh, fnames: list) -> meshio.Mesh:
                     if baseZone.strip() == 'data':
                         continue
 
-                    zone = cast(h5py.Group, base[baseZone])
+                    zone = base[baseZone]
                     # Check if the zone contains BCs
                     if 'ZoneBC' not in zone:
                         continue
 
-                    zonedata = cast(h5py.Dataset, zone[' data'])
+                    zonedata = zone[' data']
                     match len(zonedata[0]):
                         case 1:  # Unstructured mesh, 1D arrays
                             mesh = BCCGNS_Unstructured(mesh, points, cells, stree, zone, tol, nConnNum, nConnLen,  # noqa: E501
@@ -436,11 +436,11 @@ def BCCGNS_Unstructured(  mesh:     meshio.Mesh,
     bpoints = np.column_stack([zone['GridCoordinates'][f'Coordinate{axis}'][' data'][:].astype(float) for axis in 'XYZ'])
 
     # Loop over all BCs
-    zoneBCs  = [s for s in cast(h5py.Group, zone['ZoneBC']) if s.strip() != 'innerfaces']
+    zoneBCs  = [s for s in zone['ZoneBC'] if s.strip() != 'innerfaces']
     cellsets = mesh.cell_sets
     # Convert the cellsets to a list of lists for easier manipulation
     for k, v in cellsets.items():
-        cellsets[k] = [cast(np.ndarray, cell).tolist() if isinstance(cell, (np.ndarray, np.generic)) else cell for cell in v]
+        cellsets[k] = [cell.tolist() if isinstance(cell, (np.ndarray, np.generic)) else cell for cell in v]
 
     for zoneBC in zoneBCs:
         # Lists to collect centroids
@@ -449,7 +449,7 @@ def BCCGNS_Unstructured(  mesh:     meshio.Mesh,
 
         # Data given with separate zoneBCs
         if zoneBC in zone:
-            cgnsBC = cast(h5py.Dataset, zone[zoneBC]['ElementConnectivity'][' data'])
+            cgnsBC = zone[zoneBC]['ElementConnectivity'][' data']
 
             # Read the surface elements, one at a time
             count  = 0
@@ -619,7 +619,7 @@ def BCCGNS_Unstructured(  mesh:     meshio.Mesh,
 
         # Process quads
         if quadCenters and stree is not None:
-            distances, indices = cast(tuple[np.ndarray, np.ndarray], stree.query(np.array(quadCenters)))
+            distances, indices = stree.query(np.array(quadCenters))
             if np.any(distances > tol):
                 hopout.error(f'Could not find all boundary sides within tolerance {tol} for BC "{bcName}", exiting...',
                              traceback=True)
@@ -630,7 +630,7 @@ def BCCGNS_Unstructured(  mesh:     meshio.Mesh,
 
         # Process triangles
         if triaCenters and ttree is not None:
-            distances, indices = cast(tuple[np.ndarray, np.ndarray], ttree.query(np.array(triaCenters)))
+            distances, indices = ttree.query(np.array(triaCenters))
             if np.any(distances > tol):
                 hopout.error(f'Could not find all boundary sides within tolerance {tol} for BC "{bcName}", exiting...',
                              traceback=True)
@@ -668,7 +668,7 @@ def BCCGNS_Structured(mesh:     meshio.Mesh,
     cellsets = mesh.cell_sets
     # Convert the cellsets to a list of lists for easier manipulation
     for k, v in cellsets.items():
-        cellsets[k] = [cast(np.ndarray, cell).tolist() if isinstance(cell, (np.ndarray, np.generic)) else cell for cell in v]
+        cellsets[k] = [cell.tolist() if isinstance(cell, (np.ndarray, np.generic)) else cell for cell in v]
 
     # Load the zone BCs
     for zoneBC, bcData in zone['ZoneBC'].items():
@@ -736,7 +736,7 @@ def BCCGNS_Structured(mesh:     meshio.Mesh,
         if stree is None:
             hopout.error(f'No quadrilateral sides available to match BC "{cgnsName}", exiting...', traceback=True)
 
-        distances, indices = cast(tuple[np.ndarray, np.ndarray], stree.query(centers))
+        distances, indices = stree.query(centers)
         if np.any(distances > tol):
             hopout.error(f'Could not find all boundary sides within tolerance {tol} for BC "{cgnsName}", exiting...',
                          traceback=True)

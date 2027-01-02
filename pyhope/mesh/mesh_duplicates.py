@@ -28,7 +28,7 @@
 from __future__ import annotations
 import gc
 from collections import defaultdict
-from typing import Final, cast
+from typing import Final
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -180,7 +180,7 @@ def EliminateDuplicates() -> None:
     cdict: Final[dict]  = mesh.cells_dict
 
     # Find the mapping to the (N-1)-dim elements
-    csetMap: dict      = { key: tuple(i for i, cell in enumerate(cset) if cell is not None and cast(np.ndarray, cell).size > 0)
+    csetMap: dict      = { key: tuple(i for i, cell in enumerate(cset) if cell is not None and cell.size > 0)
                                         for key, cset in csets.items()}
 
     # Create new periodic nodes per (original node, boundary) pair
@@ -205,11 +205,11 @@ def EliminateDuplicates() -> None:
             hopout.error(f'Could not find BC {bc_key} in list, exiting...')
 
         # Only process periodic boundaries in the positive direction
-        if cast(np.ndarray, bcs[bcID].type)[0] != 1 or \
-           cast(np.ndarray, bcs[bcID].type)[3]  < 0:
+        if bcs[bcID].type[0] != 1 or \
+           bcs[bcID].type[3]  < 0:
             continue
 
-        iVV = cast(np.ndarray, bcs[bcID].type)[3]
+        iVV = bcs[bcID].type[3]
         VV  = vvs[np.abs(iVV)-1]['Dir'] * np.sign(iVV)
 
         currentBCNodes = set()

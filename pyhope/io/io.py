@@ -26,7 +26,7 @@
 # Standard libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
 from collections import Counter, defaultdict
-from typing import Final, cast
+from typing import Final
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -101,7 +101,7 @@ def IO() -> None:
     hopout.info('OUTPUT MESH...')
 
     # Print the final output
-    counts: Final[dict[int, int]] = dict(Counter(elem.type for elem in cast(list[ELEM], mesh_vars.elems)))
+    counts: Final[dict[int, int]] = dict(Counter(elem.type for elem in mesh_vars.elems))
     hopout.sep()
     for elemType in ELEM.TYPES:
         if (count := counts.get(elemType, 0)) > 0:
@@ -132,9 +132,9 @@ def WriteHDF5(counts: dict[int, int]) -> None:
     # ------------------------------------------------------
 
     pname: Final[str]  = io_vars.projectname
-    elems: Final[list] = cast(list, mesh_vars.elems)
-    sides: Final[list] = cast(list, mesh_vars.sides)
-    bcs:   Final[list] = cast(list, mesh_vars.bcs)
+    elems: Final[list] = mesh_vars.elems
+    sides: Final[list] = mesh_vars.sides
+    bcs:   Final[list] = mesh_vars.bcs
 
     nElems: Final[int] = len(elems)
     nSides: Final[int] = len(sides)
@@ -312,7 +312,7 @@ def getMeshInfo(counts: dict[int, int]) -> tuple[np.ndarray,         # ElemInfo
     # Fill the IJK-sorting array
     elemIJK = None
     if hasattr(mesh_vars, 'nElemsIJK'):
-        elemIJK = np.vstack(tuple(cast(int, elem.elemIJK) for elem in elems)).astype(io_vars.outputbytes)
+        elemIJK = np.vstack(tuple(elem.elemIJK for elem in elems)).astype(io_vars.outputbytes)
 
     # Set the global side ID
     highestSideID    = 0

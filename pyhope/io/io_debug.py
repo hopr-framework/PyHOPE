@@ -28,7 +28,6 @@
 from collections import defaultdict
 from functools import cache
 from typing import Any, Final, Optional
-from typing import cast
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -106,7 +105,7 @@ def FillElemData(melems: list,
         tidx     = tInv[elemType]
 
         # pMap is already sorted
-        elemNodes = np.searchsorted(pMap, cast(np.ndarray, melem.nodes)[:elemNum])
+        elemNodes = np.searchsorted(pMap, melem.nodes[:elemNum])
         elems[elemType].append(elemNodes)
 
         # Add the elemData
@@ -116,9 +115,9 @@ def FillElemData(melems: list,
         if melem.jacobian:
             elemdata['ElemJacobian'][tidx].append(melem.jacobian)
         if hasIJK:
-            elemdata['Elem_I'      ][tidx].append(cast(np.ndarray, melem.elemIJK)[0])
-            elemdata['Elem_J'      ][tidx].append(cast(np.ndarray, melem.elemIJK)[1])
-            elemdata['Elem_K'      ][tidx].append(cast(np.ndarray, melem.elemIJK)[2])
+            elemdata['Elem_I'      ][tidx].append(melem.elemIJK[0])
+            elemdata['Elem_J'      ][tidx].append(melem.elemIJK[1])
+            elemdata['Elem_K'      ][tidx].append(melem.elemIJK[2])
 
     return elems, dict(elemdata)
 
@@ -189,7 +188,7 @@ def FillEdgeData(melems: list,
         elemEdges = ELEMEDGES(elemType)
         for edge in elemEdges:
             # Add the edge
-            edgeInfo  = cast(dict, melem.edgeInfo)[edge]
+            edgeInfo  = melem.edgeInfo[edge]
             edgeNodes = np.searchsorted(pMap, np.asarray(edgeInfo[3]))
             edges['line'].append(edgeNodes)
 
@@ -209,7 +208,7 @@ def FillNodeData(melems: list,
         return nodes, None
 
     # Fully create the nodes here
-    nodes = cast(dict[str, npt.ArrayLike], {'vertex': [np.asarray([s])  for s in range(len(pMap))]})  # noqa: E272
+    nodes = ({'vertex': [np.asarray([s])  for s in range(len(pMap))]})  # noqa: E272
     # Create a defaultdict since we have optional members
     nodedata = defaultdict(lambda: [1 for _ in range(len(pMap))])
 
@@ -218,12 +217,12 @@ def FillNodeData(melems: list,
         # Correct ElemType for NGeo = 1
         elemNum  = melem.type % 10
         # pMap is already sorted
-        elemNodes = np.searchsorted(pMap, cast(np.ndarray, melem.nodes)[:elemNum])
+        elemNodes = np.searchsorted(pMap, melem.nodes[:elemNum])
 
         # Create the FEM vertices
         for locNode, node in enumerate(elemNodes):
             # Add the nodeData
-            nodedata['FEMVertexID'][node] = cast(dict, melem.vertexInfo)[locNode][0]
+            nodedata['FEMVertexID'][node] = melem.vertexInfo[locNode][0]
 
     return nodes, dict(nodedata)
 

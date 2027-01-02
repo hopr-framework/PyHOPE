@@ -18,7 +18,7 @@ repos:
 
   - repo: https://github.com/jendrikseipp/vulture
     # Vulture version
-    rev: v2.16
+    rev: v2.18
     hooks:
       # Run dead code detection
       # Paths are configured under [tool.vulture] in pyproject.toml

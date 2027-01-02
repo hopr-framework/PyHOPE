@@ -28,7 +28,7 @@
 from __future__ import annotations
 import gc
 import re
-from typing import Final, Optional, cast
+from typing import Final, Optional
 from collections.abc import Iterable
 from operator import itemgetter
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -167,7 +167,7 @@ def CheckConnect() -> None:
     elems:     Final[list] = mesh_vars.elems
 
     # Only consider hexahedrons
-    if any(cast(int, e.type) % 10 != 8 for e in elems):
+    if any(e.type % 10 != 8 for e in elems):
         elemTypes = list({e.type for e in elems if e.type % 10 != 8})
         print(hopout.warn('Ignored element type: {}'.format(
             [re.sub(r"\d+$", "", mesh_vars.ELEMTYPE.inam[e][0]) for e in elemTypes]
@@ -212,7 +212,7 @@ def CheckConnect() -> None:
                     continue
                 nconn += 1
 
-        for result in cast(tuple[tuple], results):
+        for result in results:
             # Unpack the results
             side    = sides[result[1]]
             elem    = elems[side.elemID]

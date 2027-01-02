@@ -31,7 +31,6 @@ from collections import defaultdict
 from collections.abc import Callable
 from functools import cache
 from typing import Optional
-from typing import cast
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -115,7 +114,7 @@ def MeshChangeElemType(mesh: meshio.Mesh) -> meshio.Mesh:
                 hopout.error(f'Element type {elemTypes[i]} not supported for nGeo = {nGeo}, exiting...')
 
     # Copy original points
-    pointl    = cast(list, mesh.points.tolist())
+    pointl    = mesh.points.tolist()
     elems_old = mesh.cells.copy()
     cell_sets = getattr(mesh, 'cell_sets', {})
 
@@ -172,7 +171,7 @@ def MeshChangeElemType(mesh: meshio.Mesh) -> meshio.Mesh:
         meshcells = tuple(('Zone1', {k: np.array(list(range(len(v))))}) for k, v in mesh.cells_dict.items()
                                                                                         if k.startswith('hexahedron'))
 
-    nTotalElems = sum(cdata.shape[0] for _, zdata in meshcells for cdata in cast(dict, zdata).values())
+    nTotalElems = sum(cdata.shape[0] for _, zdata in meshcells for cdata in zdata.values())
     bar = ProgressBar(value=nTotalElems, title='│             Processing Elements', length=33, threshold=1000)
 
     # Build an inverted index to map each node to all face keys (from csets_old) that contain it
@@ -183,7 +182,7 @@ def MeshChangeElemType(mesh: meshio.Mesh) -> meshio.Mesh:
 
     for iElem, meshcell in enumerate(meshcells):
         _    , mdict = meshcell
-        mtype, mcell = next(iter(cast(dict, mdict).keys())), next(iter(cast(dict, mdict).values()))
+        mtype, mcell = next(iter(mdict.keys())), next(iter(mdict.values()))
 
         elemType     = elemTypes[iElem]
         elemName     = elemNames[iElem]
@@ -690,7 +689,7 @@ def appendBCSet(subFace:      np.ndarray,
     candidate_sets = [nodeToFace[node] for node in faceSet if node in nodeToFace]
     # Filter set if requested
     if callable(requireDim):
-        dim_check      = cast(Callable[[int], bool], requireDim)
+        dim_check      = requireDim
         candidate_sets = [filtered for s in candidate_sets if (filtered := {fs for fs in s if dim_check(len(fs))})]
     else:
         match requireDim:

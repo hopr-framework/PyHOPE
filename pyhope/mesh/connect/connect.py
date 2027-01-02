@@ -31,7 +31,7 @@ import gc
 import sys
 from collections import defaultdict
 from itertools import chain
-from typing import Final, Optional, cast
+from typing import Final, Optional
 # from multiprocessing import Pool
 # ----------------------------------------------------------------------------------------------------------------------------------
 # Third-party libraries
@@ -304,7 +304,7 @@ def ConnectMesh() -> None:
     from pyhope.common.common_progress import ProgressBar
     # from pyhope.common.common_vars import np_mtp
     from pyhope.io.io_debug import DebugIO
-    from pyhope.io.io_vars import MeshFormat, ELEM, ELEMTYPE, SIDE
+    from pyhope.io.io_vars import MeshFormat, ELEM, ELEMTYPE
     from pyhope.readintools.readintools import CountOption, GetLogical, GetIntFromStr
     from pyhope.mesh.connect.connect_mortar import ConnectMortar
     # from pyhope.mesh.mesh_common import sidetovol2
@@ -374,14 +374,14 @@ def ConnectMesh() -> None:
     sideCorners = stack_corners(sides)
     sideKeys    = side_keys(sideCorners)
     corner_side = defaultdict(list)
-    for side in chain.from_iterable(cast(list | np.ndarray, elem.sides) for elem in cast(list[ELEM], elems)):
+    for side in chain.from_iterable(elem.sides for elem in elems):
         corner_side[sideKeys[side]].append(side)
 
     # > Create a dict containing only the periodic corners
     peri_corners = {}
 
     # Find the mapping to the (N-1)-dim elements
-    csetMap = { key: tuple(i for i, cell in enumerate(cset) if cell is not None and cast(np.ndarray, cell).size > 0)
+    csetMap = { key: tuple(i for i, cell in enumerate(cset) if cell is not None and cell.size > 0)
                              for key, cset in csets.items()}
 
     bar.title('│                Processing Sides')
@@ -436,7 +436,7 @@ def ConnectMesh() -> None:
                 # sideID  = find_keys(face_corners, corners)
                 sideIDs = corner_side[corners]
                 # Multiple sides with the same corners are only allowed for inner [0,100] and periodic [1] BCs
-                match cast(np.ndarray, bcs[bcID].type)[0]:
+                match bcs[bcID].type[0]:
                     case 0 | 100:  # Inner side
                         pass
                     case 1:        # Periodic side
@@ -453,14 +453,14 @@ def ConnectMesh() -> None:
 
                     # Add the periodic nodes of the periodic sides to the side_corners
                     # > Only negative BC_alpha allowed here
-                    if cast(np.ndarray, bcs[bcID].type)[0] == 1 and \
-                       cast(np.ndarray, bcs[bcID].type)[3]  > 0:
+                    if bcs[bcID].type[0] == 1 and \
+                       bcs[bcID].type[3]  > 0:
                         pNodes = hash(tuple(sorted(mesh_vars.periNodes[(s, key)] for s in mapFaces[iSide][:nCorners])))
                         peri_corners[sideID] = pNodes
                         # Update the reverse dictionary immediately
                         corner_side[pNodes].append(sideID)
 
-                    if cast(np.ndarray, bcs[bcID].type)[0] not in (0, 1, 100):
+                    if bcs[bcID].type[0] not in (0, 1, 100):
                         bar.step()
 
     # Try to connect the inner / periodic sides
@@ -477,7 +477,7 @@ def ConnectMesh() -> None:
 
     # Connect sides without any boundary condition
     internal = np.array(internal, dtype=np.int64).reshape(-1, 2)
-    hasBC    = np.fromiter((s.bcid is not None for s in cast(list | np.ndarray, sides)), dtype=bool, count=len(sides))
+    hasBC    = np.fromiter((s.bcid is not None for s in sides), dtype=bool, count=len(sides))
     plain    = ~hasBC[internal].any(axis=1)
     connect_plain_sides(sides, sideCorners, internal[plain])
 
@@ -506,10 +506,11 @@ def ConnectMesh() -> None:
 
         corners   = side0.corners
         nbcorners = side1.corners
+        assert corners is not None and nbcorners is not None
 
         # Translate to periodic nodes if required
         if side0.bcid is not None and side1.bcid is not None and bcs[side1.bcid].type[0] == 1:
-            nbcorners = np.fromiter((mesh_vars.periNodes[(s, bcs[side1.bcid].name)] for s in side1.corners), dtype=int)
+            nbcorners = np.fromiter((mesh_vars.periNodes[(s, bcs[side1.bcid].name)] for s in nbcorners), dtype=int)
 
         # Connect the sides
         connect_sides(sideIDs, sides, flip_analytic(corners[0], nbcorners) + 1)
@@ -602,7 +603,7 @@ def ConnectMesh() -> None:
     sides_mortar_big   = np.empty(nsides, dtype=bool)
     sides_mortar_small = np.empty(nsides, dtype=bool)
 
-    for i, s in enumerate(cast(list[SIDE], sides)):
+    for i, s in enumerate(sides):
         sides_conn[        i] = s.connection is not None
         sides_bc[          i] = s.bcid       is not None and bcs[s.bcid].type[0] != 100  # noqa: E272
         sides_periodic[    i] = s.bcid       is not None and bcs[s.bcid].type[0] == 1    # noqa: E272

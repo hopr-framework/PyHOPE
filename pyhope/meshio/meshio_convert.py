@@ -237,7 +237,7 @@ def meshio_to_gmsh(mesh: meshio.Mesh) -> meshio.Mesh:
 
     # Create new mesh with separate CellBlocks
     gmshMesh = type(mesh)(points = mesh.points,        # noqa: E251
-                          cells  = cast(dict, celll))  # noqa: E251
+                          cells  = celll)  # noqa: E251
 
     # Mixed elements require gmsh:physical and gmsh:geometrical
     gmshMesh.cell_data.update({'gmsh:physical'   : cast(list, celldphys)})
